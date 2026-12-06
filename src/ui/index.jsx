@@ -167,6 +167,18 @@ export function EmptyState({ icon: Icon, title, text, action }) {
   )
 }
 
+const BAR = { brand: 'bg-brand', good: 'bg-good', warn: 'bg-warn', bad: 'bg-bad', neutral: 'bg-ink-3' }
+/** Horizontal progress bar; value 0–100. */
+export function Progress({ value = 0, tone = 'brand', size = 'md', className }) {
+  const v = Math.max(0, Math.min(100, value))
+  return (
+    <div className={cx('w-full overflow-hidden rounded-full bg-surface-3', size === 'sm' ? 'h-1.5' : size === 'lg' ? 'h-3' : 'h-2', className)}
+      role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
+      <div className={cx('h-full rounded-full transition-[width] duration-500', BAR[tone])} style={{ width: `${v}%` }} />
+    </div>
+  )
+}
+
 /* ---------- Form controls ---------- */
 const CONTROL =
   'w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-3 shadow-sm transition ' +

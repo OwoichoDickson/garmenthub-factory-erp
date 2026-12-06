@@ -23,6 +23,12 @@ import StaffPage from './pages/staff/StaffPage'
 import TeamsPage from './pages/teams/TeamsPage'
 import CatalogPage from './pages/settings/CatalogPage'
 import { ToastProvider } from './ui'
+import OverviewPage from './pages/overview/OverviewPage'
+import OrdersPage from './pages/orders/OrdersPage'
+import OrderDetail from './pages/orders/OrderDetail'
+import RecordPage from './pages/record/RecordPage'
+import TeamBoard from './pages/teams/TeamBoard'
+import StaffProfile from './pages/staff/StaffProfile'
 import Attendance from './pages/Attendance'
 import Sales from './pages/Sales'
 import Customers from './pages/Customers'
@@ -47,14 +53,20 @@ function Guard({ pageKey, children }) {
   return canAccessAny(roles, pageKey) ? children : <AccessDenied />
 }
 
-// Index route: dashboard for those who can see it, else their first allowed page.
+// Index route: overview for those who can see it, else their first allowed page.
 function RoleHome() {
   const { roles } = useAuth()
-  if (canAccessAny(roles, 'dashboard')) return <Dashboard />
+  if (canAccessAny(roles, 'overview')) return <OverviewPage />
   return <Navigate to={homePathForRoles(roles)} replace />
 }
 
 const ROUTES = [
+  { path: '/classic', key: 'dashboard', el: <Dashboard /> },
+  { path: '/orders', key: 'orders', el: <OrdersPage /> },
+  { path: '/orders/:id', key: 'orders', el: <OrderDetail /> },
+  { path: '/record', key: 'record', el: <RecordPage /> },
+  { path: '/teams/:id', key: 'teams', el: <TeamBoard /> },
+  { path: '/staff/:id', key: 'staff', el: <StaffProfile /> },
   { path: '/DirectorDashboard', key: 'director', el: <DirectorDashboard /> },
   { path: '/Production', key: 'production', el: <Production /> },
   { path: '/DailyProduction', key: 'daily', el: <DailyProduction /> },

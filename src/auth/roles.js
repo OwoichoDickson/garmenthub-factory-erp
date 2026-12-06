@@ -21,9 +21,11 @@ export const FULL_ACCESS_ROLES = ['admin', 'factory_admin', 'manager']
 
 // page key -> { path, label, icon (lucide name), group }
 export const NAV = [
-  { key: 'dashboard', path: '/', label: 'Dashboard', icon: 'LayoutDashboard', group: 'Overview', legacy: true },
+  { key: 'overview', path: '/', label: 'Overview', icon: 'LayoutDashboard', group: 'Overview' },
   { key: 'director', path: '/DirectorDashboard', label: "Director's View", icon: 'Eye', group: 'Overview', legacy: true },
 
+  { key: 'orders', path: '/orders', label: 'Orders', icon: 'ClipboardCheck', group: 'Production' },
+  { key: 'record', path: '/record', label: 'Record work', icon: 'PenLine', group: 'Production' },
   { key: 'production', path: '/Production', label: 'Production Orders', icon: 'Factory', group: 'Production', legacy: true },
   { key: 'daily', path: '/DailyProduction', label: 'Daily Production', icon: 'ClipboardList', group: 'Production', legacy: true },
   { key: 'weekly', path: '/WeeklyTracker', label: 'Weekly Tracker', icon: 'CalendarRange', group: 'Production', legacy: true },
@@ -45,6 +47,7 @@ export const NAV = [
   { key: 'finances', path: '/Finances', label: 'Finances', icon: 'Wallet', group: 'Operations', legacy: true },
   { key: 'power', path: '/PowerOutage', label: 'Power Outage', icon: 'Zap', group: 'Operations', legacy: true },
   { key: 'reports', path: '/Reports', label: 'Reports', icon: 'BarChart3', group: 'Operations', legacy: true },
+  { key: 'dashboard', path: '/classic', label: 'Classic dashboard', icon: 'Gauge', group: 'Operations', legacy: true },
 
   { key: 'catalog', path: '/settings/products', label: 'Products & Tasks', icon: 'Layers', group: 'Settings' },
   { key: 'users', path: '/UserManagement', label: 'Users & Roles', icon: 'ShieldCheck', group: 'Settings', legacy: true },
@@ -56,11 +59,11 @@ const ACCESS = {
   admin: '*',
   factory_admin: '*',
   manager: '*',
-  director: ['director', 'staff', 'teams', 'catalog'],
-  supervisor: ['production', 'daily', 'weekly', 'staff', 'teams', 'catalog'],
-  recorder: ['hourly', 'daily', 'staff', 'teams', 'catalog'],
-  team_lead: ['staff', 'teams'],
-  office_admin: ['staff', 'teams', 'attendance', 'power'],
+  director: ['overview', 'orders', 'director', 'staff', 'teams', 'catalog'],
+  supervisor: ['overview', 'orders', 'record', 'production', 'daily', 'weekly', 'staff', 'teams', 'catalog'],
+  recorder: ['overview', 'record', 'orders', 'hourly', 'daily', 'staff', 'teams', 'catalog'],
+  team_lead: ['overview', 'orders', 'staff', 'teams'],
+  office_admin: ['overview', 'staff', 'teams', 'attendance', 'power'],
   storekeeper: ['raw', 'finished', 'movements', 'suppliers', 'power', 'bin', 'daily'],
   floor_assistant: ['daily', 'weekly', 'hourly'],
 }

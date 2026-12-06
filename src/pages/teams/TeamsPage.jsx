@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Crown, Plus, Target, Trash2, UserMinus, UserPlus, UsersRound } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Crown, Pencil, Plus, Target, Trash2, UserMinus, UserPlus, UsersRound } from 'lucide-react'
 import { useCollection } from '../../hooks/useCollection'
 import { useAuth } from '../../auth/AuthContext'
 import { isFullAccess } from '../../auth/roles'
@@ -69,7 +70,8 @@ export default function TeamsPage() {
             const lead = staff.rows.find((s) => s.id === t.lead_id)
             const goal = members.reduce((sum, m) => sum + (m.daily_goal_points || 0), 0)
             return (
-              <button key={t.id} onClick={() => setOpen(t)} className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 rounded-2xl">
+              <div key={t.id} className="relative">
+              <Link to={`/teams/${t.id}`} className="block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">
                 <Card className={cx('group relative h-full overflow-hidden p-5 transition hover:-translate-y-0.5 hover:shadow-pop', !t.active && 'opacity-60')}>
                   <span className="absolute inset-x-0 top-0 h-1" style={{ background: t.color }} />
                   <div className="flex items-start justify-between gap-3">
@@ -82,7 +84,7 @@ export default function TeamsPage() {
                         <p className="text-xs text-ink-3">{members.length} {members.length === 1 ? 'member' : 'members'}</p>
                       </div>
                     </div>
-                    {!t.active && <Badge>Inactive</Badge>}
+                    {!t.active && <Badge className={canEdit ? 'mr-9' : ''}>Inactive</Badge>}
                   </div>
                   {t.description && <p className="mt-3 line-clamp-2 text-sm text-ink-2">{t.description}</p>}
                   <div className="mt-4 flex items-center justify-between gap-3">
@@ -94,7 +96,9 @@ export default function TeamsPage() {
                     {lead ? <>Lead: <span className="font-medium text-ink-2">{lead.full_name}</span></> : 'No team lead set'}
                   </div>
                 </Card>
-              </button>
+              </Link>
+              {canEdit && <IconButton icon={Pencil} label={`Edit ${t.name}`} onClick={() => setOpen(t)} size={16} className="absolute right-3 top-4" />}
+              </div>
             )
           })}
         </div>
