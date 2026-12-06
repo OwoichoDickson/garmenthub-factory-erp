@@ -4,7 +4,7 @@
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "20"
+  NODE_VERSION = "22"
 
 # Single-page app: send all routes to index.html so React Router can handle them.
 [[redirects]]
