@@ -19,7 +19,10 @@ import RawMaterials from './pages/RawMaterials'
 import FinishedProducts from './pages/FinishedProducts'
 import StockMovements from './pages/StockMovements'
 import BinBook from './pages/BinBook'
-import Workers from './pages/Workers'
+import StaffPage from './pages/staff/StaffPage'
+import TeamsPage from './pages/teams/TeamsPage'
+import CatalogPage from './pages/settings/CatalogPage'
+import { ToastProvider } from './ui'
 import Attendance from './pages/Attendance'
 import Sales from './pages/Sales'
 import Customers from './pages/Customers'
@@ -33,7 +36,7 @@ import UserManagement from './pages/UserManagement'
 function Spinner() {
   return (
     <div className="grid min-h-screen place-items-center bg-canvas">
-      <Loader2 className="animate-spin text-accent" size={32} />
+      <Loader2 className="animate-spin text-brand" size={32} />
     </div>
   )
 }
@@ -61,7 +64,9 @@ const ROUTES = [
   { path: '/FinishedProducts', key: 'finished', el: <FinishedProducts /> },
   { path: '/StockMovements', key: 'movements', el: <StockMovements /> },
   { path: '/BinBook', key: 'bin', el: <BinBook /> },
-  { path: '/Workers', key: 'workers', el: <Workers /> },
+  { path: '/staff', key: 'staff', el: <StaffPage /> },
+  { path: '/teams', key: 'teams', el: <TeamsPage /> },
+  { path: '/settings/products', key: 'catalog', el: <CatalogPage /> },
   { path: '/Attendance', key: 'attendance', el: <Attendance /> },
   { path: '/Sales', key: 'sales', el: <Sales /> },
   { path: '/Customers', key: 'customers', el: <Customers /> },
@@ -85,6 +90,7 @@ function Shell() {
         {ROUTES.map((r) => (
           <Route key={r.path} path={r.path} element={<Guard pageKey={r.key}>{r.el}</Guard>} />
         ))}
+        <Route path="/Workers" element={<Navigate to="/staff" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
@@ -96,7 +102,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Shell />
+        <ToastProvider>
+          <Shell />
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   )

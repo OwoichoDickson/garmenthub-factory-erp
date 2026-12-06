@@ -1,14 +1,17 @@
 /**
  * Navigation + role-based access. The sidebar renders NAV filtered through
- * canAccess(role, key); pages also guard themselves via <RequireAccess>.
+ * canAccessAny(roles, key); routes are guarded with the same check.
+ * `legacy: true` marks pages not yet redesigned (rendered inside the .legacy colour scope).
  */
 
 export const ROLE_LABELS = {
   admin: 'Administrator',
   factory_admin: 'Factory Admin',
-  manager: 'Manager',
+  manager: 'Production Manager',
   director: 'Director',
   supervisor: 'Supervisor',
+  recorder: 'Recorder',
+  team_lead: 'Team Lead',
   office_admin: 'Office Admin',
   storekeeper: 'Storekeeper',
   floor_assistant: 'Floor Assistant',
@@ -18,32 +21,34 @@ export const FULL_ACCESS_ROLES = ['admin', 'factory_admin', 'manager']
 
 // page key -> { path, label, icon (lucide name), group }
 export const NAV = [
-  { key: 'dashboard', path: '/', label: 'Dashboard', icon: 'LayoutDashboard', group: 'Overview' },
-  { key: 'director', path: '/DirectorDashboard', label: "Director's View", icon: 'Eye', group: 'Overview' },
+  { key: 'dashboard', path: '/', label: 'Dashboard', icon: 'LayoutDashboard', group: 'Overview', legacy: true },
+  { key: 'director', path: '/DirectorDashboard', label: "Director's View", icon: 'Eye', group: 'Overview', legacy: true },
 
-  { key: 'production', path: '/Production', label: 'Production', icon: 'Factory', group: 'Production' },
-  { key: 'daily', path: '/DailyProduction', label: 'Daily Production', icon: 'ClipboardList', group: 'Production' },
-  { key: 'weekly', path: '/WeeklyTracker', label: 'Weekly Tracker', icon: 'CalendarRange', group: 'Production' },
-  { key: 'hourly', path: '/HourlyTracker', label: 'Hourly Tracker', icon: 'Timer', group: 'Production' },
+  { key: 'production', path: '/Production', label: 'Production Orders', icon: 'Factory', group: 'Production', legacy: true },
+  { key: 'daily', path: '/DailyProduction', label: 'Daily Production', icon: 'ClipboardList', group: 'Production', legacy: true },
+  { key: 'weekly', path: '/WeeklyTracker', label: 'Weekly Tracker', icon: 'CalendarRange', group: 'Production', legacy: true },
+  { key: 'hourly', path: '/HourlyTracker', label: 'Hourly Tracker', icon: 'Timer', group: 'Production', legacy: true },
 
-  { key: 'raw', path: '/RawMaterials', label: 'Raw Materials', icon: 'Package', group: 'Inventory' },
-  { key: 'finished', path: '/FinishedProducts', label: 'Finished Products', icon: 'Shirt', group: 'Inventory' },
-  { key: 'movements', path: '/StockMovements', label: 'Stock Movements', icon: 'ArrowLeftRight', group: 'Inventory' },
-  { key: 'bin', path: '/BinBook', label: 'Bin Book', icon: 'BookOpen', group: 'Inventory' },
+  { key: 'staff', path: '/staff', label: 'Staff', icon: 'Users', group: 'People' },
+  { key: 'teams', path: '/teams', label: 'Teams', icon: 'UsersRound', group: 'People' },
+  { key: 'attendance', path: '/Attendance', label: 'Attendance', icon: 'CalendarCheck', group: 'People', legacy: true },
 
-  { key: 'workers', path: '/Workers', label: 'Workers', icon: 'Users', group: 'Workforce' },
-  { key: 'attendance', path: '/Attendance', label: 'Attendance', icon: 'CalendarCheck', group: 'Workforce' },
+  { key: 'raw', path: '/RawMaterials', label: 'Raw Materials', icon: 'Package', group: 'Store', legacy: true },
+  { key: 'finished', path: '/FinishedProducts', label: 'Finished Products', icon: 'Shirt', group: 'Store', legacy: true },
+  { key: 'movements', path: '/StockMovements', label: 'Stock Movements', icon: 'ArrowLeftRight', group: 'Store', legacy: true },
+  { key: 'bin', path: '/BinBook', label: 'Bin Book', icon: 'BookOpen', group: 'Store', legacy: true },
 
-  { key: 'sales', path: '/Sales', label: 'Sales / POS', icon: 'ShoppingCart', group: 'Commerce' },
-  { key: 'customers', path: '/Customers', label: 'Customers', icon: 'UserSquare', group: 'Commerce' },
-  { key: 'suppliers', path: '/Suppliers', label: 'Suppliers', icon: 'Truck', group: 'Commerce' },
+  { key: 'sales', path: '/Sales', label: 'Sales / POS', icon: 'ShoppingCart', group: 'Commerce', legacy: true },
+  { key: 'customers', path: '/Customers', label: 'Customers', icon: 'UserSquare', group: 'Commerce', legacy: true },
+  { key: 'suppliers', path: '/Suppliers', label: 'Suppliers', icon: 'Truck', group: 'Commerce', legacy: true },
 
-  { key: 'finances', path: '/Finances', label: 'Finances', icon: 'Wallet', group: 'Operations' },
-  { key: 'power', path: '/PowerOutage', label: 'Power Outage', icon: 'Zap', group: 'Operations' },
-  { key: 'reports', path: '/Reports', label: 'Reports', icon: 'BarChart3', group: 'Operations' },
+  { key: 'finances', path: '/Finances', label: 'Finances', icon: 'Wallet', group: 'Operations', legacy: true },
+  { key: 'power', path: '/PowerOutage', label: 'Power Outage', icon: 'Zap', group: 'Operations', legacy: true },
+  { key: 'reports', path: '/Reports', label: 'Reports', icon: 'BarChart3', group: 'Operations', legacy: true },
 
-  { key: 'import', path: '/ImportCenter', label: 'Import Center', icon: 'Upload', group: 'Admin' },
-  { key: 'users', path: '/UserManagement', label: 'Users & Roles', icon: 'ShieldCheck', group: 'Admin' },
+  { key: 'catalog', path: '/settings/products', label: 'Products & Tasks', icon: 'Layers', group: 'Settings' },
+  { key: 'users', path: '/UserManagement', label: 'Users & Roles', icon: 'ShieldCheck', group: 'Settings', legacy: true },
+  { key: 'import', path: '/ImportCenter', label: 'Import Center', icon: 'Upload', group: 'Settings', legacy: true },
 ]
 
 // Per-role access. '*' = every page. Otherwise an explicit allow-list of keys.
@@ -51,9 +56,11 @@ const ACCESS = {
   admin: '*',
   factory_admin: '*',
   manager: '*',
-  director: ['director'],
-  supervisor: ['production', 'daily', 'weekly'],
-  office_admin: ['workers', 'attendance', 'power'],
+  director: ['director', 'staff', 'teams', 'catalog'],
+  supervisor: ['production', 'daily', 'weekly', 'staff', 'teams', 'catalog'],
+  recorder: ['hourly', 'daily', 'staff', 'teams', 'catalog'],
+  team_lead: ['staff', 'teams'],
+  office_admin: ['staff', 'teams', 'attendance', 'power'],
   storekeeper: ['raw', 'finished', 'movements', 'suppliers', 'power', 'bin', 'daily'],
   floor_assistant: ['daily', 'weekly', 'hourly'],
 }
@@ -63,16 +70,6 @@ export function canAccess(role, key) {
   if (!allowed) return false
   if (allowed === '*') return true
   return allowed.includes(key)
-}
-
-export function navForRole(role) {
-  return NAV.filter((item) => canAccess(role, item.key))
-}
-
-// Landing page for a role (first page it can see).
-export function homePathForRole(role) {
-  const first = navForRole(role)[0]
-  return first ? first.path : '/'
 }
 
 // ---- Multi-role helpers (access is the union of all assigned roles) ----
@@ -94,3 +91,7 @@ export function homePathForRoles(roles) {
   const first = navForRoles(roles)[0]
   return first ? first.path : '/'
 }
+
+// Single-role helpers kept for older callers.
+export const navForRole = (role) => navForRoles([role])
+export const homePathForRole = (role) => homePathForRoles([role])

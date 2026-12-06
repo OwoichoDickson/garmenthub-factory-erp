@@ -2,7 +2,7 @@ import { Scissors, Database } from 'lucide-react'
 
 export default function ConfigNotice() {
   return (
-    <div className="grid min-h-screen place-items-center bg-canvas p-6">
+    <div className="legacy grid min-h-screen place-items-center bg-canvas p-6">
       <div className="glass-card max-w-lg p-8">
         <div className="flex items-center gap-3">
           <div className="grid h-11 w-11 place-items-center rounded-xl bg-accent text-white">
