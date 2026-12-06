@@ -50,6 +50,7 @@ export const IMPORT_ENTITIES = [
     fields: [
       f('worker_name'), f('worker_id'), f('date', 'date'), f('hour'), f('shift'),
       f('department'), f('units_produced', 'number'), f('defects', 'number'), f('notes'),
+      f('product_type'), f('style_description'), f('target', 'number'),
     ],
   },
   {
