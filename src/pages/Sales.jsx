@@ -113,9 +113,9 @@ function InvoiceModal({ open, onClose, onSave, record, saving }) {
               <input className="input col-span-2" placeholder="SKU" value={it.sku} onChange={(e) => setItem(i, 'sku', e.target.value)} />
               <input type="number" className="input col-span-2" placeholder="Qty" value={it.qty} onChange={(e) => setItem(i, 'qty', Number(e.target.value))} />
               <input type="number" className="input col-span-2" placeholder="Price" value={it.price} onChange={(e) => setItem(i, 'price', Number(e.target.value))} />
-              <div className="col-span-1 flex items-center px-1 text-xs text-slate-300">{naira(it.total)}</div>
+              <div className="col-span-1 flex items-center px-1 text-xs text-ink-2">{naira(it.total)}</div>
               <button
-                className="col-span-1 grid place-items-center rounded-lg text-slate-500 hover:bg-red-500/15 hover:text-red-400"
+                className="col-span-1 grid place-items-center rounded-lg text-ink-3 hover:bg-bad-soft hover:text-bad"
                 onClick={() => set('items', o.items.filter((_, idx) => idx !== i))}
               >
                 <Trash2 size={15} />
@@ -166,11 +166,11 @@ function InvoiceModal({ open, onClose, onSave, record, saving }) {
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-4 text-sm">
+        <div className="rounded-xl border border-line bg-surface-2 p-4 text-sm">
           <Row label="Subtotal" value={naira(subtotal)} />
           <Row label={`Discount (${o.discount_percent || 0}%)`} value={`- ${naira(discount)}`} />
           <Row label={`VAT (${o.vat_percent || 0}%)`} value={naira(vatAmount)} />
-          <div className="my-2 border-t border-slate-700/60" />
+          <div className="my-2 border-t border-line" />
           <Row label="Total" value={naira(total)} strong />
         </div>
       </div>
@@ -181,8 +181,8 @@ function InvoiceModal({ open, onClose, onSave, record, saving }) {
 function Row({ label, value, strong }) {
   return (
     <div className="flex items-center justify-between py-1">
-      <span className={strong ? 'font-semibold text-slate-200' : 'text-slate-400'}>{label}</span>
-      <span className={strong ? 'text-base font-bold text-accent' : 'text-slate-200'}>{value}</span>
+      <span className={strong ? 'font-semibold text-ink' : 'text-ink-3'}>{label}</span>
+      <span className={strong ? 'text-base font-bold text-brand' : 'text-ink'}>{value}</span>
     </div>
   )
 }
@@ -271,7 +271,7 @@ export default function Sales() {
           <button className="btn-ghost" onClick={() => setDeleting(null)}>Cancel</button>
           <button className="btn-danger" onClick={async () => { await remove(deleting.id); setDeleting(null) }}>Delete</button>
         </>}>
-        <p className="text-sm text-slate-300">Permanently remove invoice {deleting?.invoice_number}?</p>
+        <p className="text-sm text-ink-2">Permanently remove invoice {deleting?.invoice_number}?</p>
       </Modal>
     </div>
   )

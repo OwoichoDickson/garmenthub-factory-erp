@@ -135,8 +135,8 @@ export default function NotificationsPage() {
           <Card>
             <CardHeader title="Preview" subtitle="Exactly what each person would get, using the settings on the left"
               actions={<div className="flex items-center gap-2">
-                <Input type="date" value={date} max={isoDate()} onChange={(e) => setDate(e.target.value)} className="w-auto" aria-label="Date" />
-                <Select value={slot} onChange={(e) => setSlot(e.target.value)} className="w-auto" aria-label="Checkpoint">
+                <Input type="date" value={date} max={isoDate()} onChange={(e) => setDate(e.target.value)} className="!w-auto" aria-label="Date" />
+                <Select value={slot} onChange={(e) => setSlot(e.target.value)} className="!w-auto" aria-label="Checkpoint">
                   {SLOT_KEYS.map((s) => <option key={s} value={s}>{SLOT_LABELS[s]}</option>)}
                 </Select>
               </div>} />

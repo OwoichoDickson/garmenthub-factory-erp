@@ -106,22 +106,22 @@ function EntityCard({ entity }) {
     <div className="glass-card flex flex-col p-5">
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-accent-soft text-accent ring-1 ring-accent/20">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand-soft text-brand ring-1 ring-brand/20">
             <Database size={18} />
           </div>
           <div>
-            <p className="font-semibold text-slate-100">{entity.label}</p>
-            <p className="text-xs text-slate-500">{entity.fields.length} columns</p>
+            <p className="font-semibold text-ink">{entity.label}</p>
+            <p className="text-xs text-ink-3">{entity.fields.length} columns</p>
           </div>
         </div>
       </div>
 
       <div className="mt-4 flex gap-2">
-        <button className="btn-ghost flex-1" onClick={downloadTemplate}>
+        <button className="btn-ghost min-w-0 flex-1 whitespace-nowrap px-3" onClick={downloadTemplate}>
           <FileDown size={15} /> Template
         </button>
         <button
-          className="btn-primary flex-1"
+          className="btn-primary min-w-0 flex-1 whitespace-nowrap px-3"
           onClick={() => inputRef.current?.click()}
           disabled={state.status === 'importing'}
         >
@@ -135,11 +135,11 @@ function EntityCard({ entity }) {
       {/* Progress */}
       {state.status === 'importing' && (
         <div className="mt-4">
-          <div className="mb-1 flex justify-between text-xs text-slate-400">
+          <div className="mb-1 flex justify-between text-xs text-ink-3">
             <span>Importing…</span><span>{pct}%</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-            <div className="h-full bg-accent transition-all" style={{ width: `${pct}%` }} />
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-3">
+            <div className="h-full bg-brand transition-all" style={{ width: `${pct}%` }} />
           </div>
         </div>
       )}
@@ -147,18 +147,18 @@ function EntityCard({ entity }) {
       {/* Summary */}
       {state.status === 'done' && (
         <div className="mt-4 space-y-2">
-          <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300 ring-1 ring-emerald-500/30">
+          <div className="flex items-center gap-2 rounded-lg bg-good-soft px-3 py-2 text-sm text-good ring-1 ring-good/30">
             <CheckCircle2 size={16} /> {state.imported} record{state.imported === 1 ? '' : 's'} imported
-            {state.duplicates > 0 && <span className="text-amber-300">· {state.duplicates} duplicate{state.duplicates === 1 ? '' : 's'} ignored</span>}
+            {state.duplicates > 0 && <span className="text-warn">· {state.duplicates} duplicate{state.duplicates === 1 ? '' : 's'} ignored</span>}
           </div>
           <div className="grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-4">
             <Stat label="Found" value={state.total} />
-            <Stat label="Imported" value={state.imported} tone="text-emerald-300" />
-            <Stat label="Duplicates" value={state.duplicates || 0} tone={state.duplicates ? 'text-amber-300' : 'text-slate-300'} />
-            <Stat label="Skipped" value={state.skipped} tone={state.skipped ? 'text-red-300' : 'text-slate-300'} />
+            <Stat label="Imported" value={state.imported} tone="text-good" />
+            <Stat label="Duplicates" value={state.duplicates || 0} tone={state.duplicates ? 'text-warn' : 'text-ink-2'} />
+            <Stat label="Skipped" value={state.skipped} tone={state.skipped ? 'text-bad' : 'text-ink-2'} />
           </div>
           {state.reasons.length > 0 && (
-            <details className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-200 ring-1 ring-amber-500/30">
+            <details className="rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn ring-1 ring-warn/30">
               <summary className="flex cursor-pointer items-center gap-1.5">
                 <AlertTriangle size={14} /> {state.reasons.length} row{state.reasons.length === 1 ? '' : 's'} skipped or ignored
               </summary>
@@ -171,7 +171,7 @@ function EntityCard({ entity }) {
       )}
 
       {state.status === 'error' && (
-        <div className="mt-4 flex items-center gap-2 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300 ring-1 ring-red-500/30">
+        <div className="mt-4 flex items-center gap-2 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad ring-1 ring-bad/30">
           <AlertTriangle size={16} /> {state.message || 'Could not read file.'}
         </div>
       )}
@@ -179,11 +179,11 @@ function EntityCard({ entity }) {
   )
 }
 
-function Stat({ label, value, tone = 'text-slate-300' }) {
+function Stat({ label, value, tone = 'text-ink-2' }) {
   return (
-    <div className="rounded-lg border border-slate-700/60 bg-slate-900/50 py-2">
+    <div className="rounded-lg border border-line bg-surface-2 py-2">
       <p className={`text-base font-bold ${tone}`}>{value}</p>
-      <p className="text-[11px] text-slate-500">{label}</p>
+      <p className="text-[11px] text-ink-3">{label}</p>
     </div>
   )
 }
@@ -198,16 +198,16 @@ export default function ImportCenter() {
     <div className="fade-in">
       <PageHeader title="Import Center" icon={Upload} subtitle="Upload CSV files to bulk-import records" />
 
-      <div className="mb-6 flex items-start gap-3 rounded-xl border border-slate-700/60 bg-slate-900/40 p-4 text-sm text-slate-400">
-        <FileDown size={18} className="mt-0.5 shrink-0 text-accent" />
+      <div className="mb-6 flex items-start gap-3 rounded-xl border border-line bg-surface-2 p-4 text-sm text-ink-3">
+        <FileDown size={18} className="mt-0.5 shrink-0 text-brand" />
         <p>
-          Download a <span className="text-slate-200">template</span> first to get the exact column
-          headers, fill in your rows, then <span className="text-slate-200">upload the CSV</span>.
+          Download a <span className="text-ink">template</span> first to get the exact column
+          headers, fill in your rows, then <span className="text-ink">upload the CSV</span>.
           Headers must match the template exactly. Records import in batches of {BATCH}.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {IMPORT_ENTITIES.map((e) => <EntityCard key={e.key} entity={e} />)}
       </div>
     </div>

@@ -183,7 +183,7 @@ export default function ResourcePage({ config, icon, subtitle, kpis, extraAction
           </>
         }
       >
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-ink-2">
           This will permanently remove this record. This action cannot be undone.
         </p>
       </Modal>

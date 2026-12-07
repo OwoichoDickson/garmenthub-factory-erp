@@ -1,10 +1,10 @@
-import { Search, CalendarRange, X } from 'lucide-react'
+import { CalendarRange, X } from 'lucide-react'
 import { titleCase } from '../lib/format'
+import { SearchInput, Select } from '../ui'
 
 /**
- * Reusable filter row: search box + select filters + optional From/To date
- * range + year dropdown. Changing any control resets pagination to page 1
- * (caller's onChange does that).
+ * Filter row for the older list screens: search, dropdown filters, optional
+ * From/To date range and a year dropdown. Callers reset pagination on change.
  */
 export default function FilterBar({
   search, onSearch, year, years, onYear, filters = [], values = {}, onFilter,
@@ -12,55 +12,32 @@ export default function FilterBar({
 }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      {onSearch && (
-        <div className="relative min-w-[200px] flex-1">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input
-            className="input pl-9"
-            placeholder="Search…"
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
-          />
-        </div>
-      )}
+      {onSearch && <SearchInput value={search} onChange={onSearch} className="min-w-[200px] flex-1" />}
 
       {dateRange && (
-        <div className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/70 px-2 py-1">
-          <CalendarRange size={15} className="text-slate-500" />
-          <input type="date" className="bg-transparent text-sm text-slate-100 focus:outline-none"
-            value={dateFrom} onChange={(e) => onDateFrom(e.target.value)} title="From date" />
-          <span className="text-xs text-slate-500">to</span>
-          <input type="date" className="bg-transparent text-sm text-slate-100 focus:outline-none"
-            value={dateTo} onChange={(e) => onDateTo(e.target.value)} title="To date" />
+        <div className="flex h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-sm text-ink">
+          <CalendarRange size={15} className="shrink-0 text-ink-3" />
+          <input type="date" className="bg-transparent text-ink focus:outline-none" value={dateFrom} onChange={(e) => onDateFrom(e.target.value)} aria-label="From date" />
+          <span className="text-xs text-ink-3">to</span>
+          <input type="date" className="bg-transparent text-ink focus:outline-none" value={dateTo} onChange={(e) => onDateTo(e.target.value)} aria-label="To date" />
           {(dateFrom || dateTo) && (
-            <button onClick={onClearDates} className="rounded p-0.5 text-slate-500 hover:text-slate-200" title="Clear dates">
-              <X size={14} />
-            </button>
+            <button onClick={onClearDates} className="rounded p-0.5 text-ink-3 hover:text-ink" aria-label="Clear dates"><X size={14} /></button>
           )}
         </div>
       )}
 
       {filters.map((f) => (
-        <select
-          key={f.name}
-          className="input w-auto"
-          value={values[f.name] ?? ''}
-          onChange={(e) => onFilter(f.name, e.target.value)}
-        >
-          <option value="">All {titleCase(f.name)}</option>
-          {f.options.map((o) => (
-            <option key={o} value={o}>{titleCase(o)}</option>
-          ))}
-        </select>
+        <Select key={f.name} className="!w-auto" value={values[f.name] ?? ''} onChange={(e) => onFilter(f.name, e.target.value)} aria-label={titleCase(f.name)}>
+          <option value="">All {titleCase(f.name).toLowerCase()}</option>
+          {f.options.map((o) => <option key={o} value={o}>{titleCase(o)}</option>)}
+        </Select>
       ))}
 
       {onYear && years?.length > 0 && (
-        <select className="input w-auto" value={year} onChange={(e) => onYear(e.target.value)}>
+        <Select className="!w-auto" value={year} onChange={(e) => onYear(e.target.value)} aria-label="Year">
           <option value="all">All years</option>
-          {years.map((y) => (
-            <option key={y} value={y}>{y}</option>
-          ))}
-        </select>
+          {years.map((y) => <option key={y} value={y}>{y}</option>)}
+        </Select>
       )}
     </div>
   )

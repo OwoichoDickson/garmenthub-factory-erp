@@ -73,27 +73,28 @@ body {
 /* ---------- Legacy component classes (pages not yet redesigned; rendered inside .legacy) ---------- */
 @layer components {
   .glass-card {
-    @apply bg-panel border border-slate-700/50 rounded-2xl shadow-glass;
+    @apply bg-surface border border-line rounded-2xl shadow-card;
   }
   .input {
-    @apply w-full rounded-lg bg-slate-900/70 border border-slate-700 px-3 py-2 text-sm text-slate-100
-           placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-accent/60 focus:border-accent transition;
+    @apply w-full h-10 rounded-lg bg-surface border border-line px-3 text-sm text-ink
+           placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand transition;
   }
+  textarea.input { @apply h-auto py-2; }
   .label {
-    @apply block text-xs font-medium text-slate-400 mb-1.5;
+    @apply block text-[13px] font-medium text-ink-2 mb-1.5;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium
-           transition focus:outline-none focus:ring-2 focus:ring-accent/50 disabled:opacity-50;
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium
+           transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 disabled:opacity-50 disabled:pointer-events-none;
   }
   .btn-primary {
-    @apply btn bg-accent text-white hover:bg-brand-strong;
+    @apply btn bg-brand text-brand-ink hover:bg-brand-strong shadow-sm;
   }
   .btn-ghost {
-    @apply btn bg-slate-800/70 text-slate-200 hover:bg-slate-700 border border-slate-700/60;
+    @apply btn bg-surface text-ink border border-line hover:bg-surface-2 shadow-sm;
   }
   .btn-danger {
-    @apply btn bg-red-500/90 text-white hover:bg-red-500;
+    @apply btn bg-bad text-white hover:opacity-90 shadow-sm;
   }
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;

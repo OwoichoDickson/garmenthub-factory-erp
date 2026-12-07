@@ -1,7 +1,6 @@
 /**
  * Navigation + role-based access. The sidebar renders NAV filtered through
  * canAccessAny(roles, key); routes are guarded with the same check.
- * `legacy: true` marks pages not yet redesigned (rendered inside the .legacy colour scope).
  */
 
 export const ROLE_LABELS = {
@@ -22,39 +21,39 @@ export const FULL_ACCESS_ROLES = ['admin', 'factory_admin', 'manager']
 // page key -> { path, label, icon (lucide name), group }
 export const NAV = [
   { key: 'overview', path: '/', label: 'Overview', icon: 'LayoutDashboard', group: 'Overview' },
-  { key: 'director', path: '/DirectorDashboard', label: "Director's View", icon: 'Eye', group: 'Overview', legacy: true },
+  { key: 'director', path: '/DirectorDashboard', label: "Director's View", icon: 'Eye', group: 'Overview' },
 
   { key: 'orders', path: '/orders', label: 'Orders', icon: 'ClipboardCheck', group: 'Production' },
   { key: 'record', path: '/record', label: 'Record work', icon: 'PenLine', group: 'Production' },
-  { key: 'production', path: '/Production', label: 'Production Orders', icon: 'Factory', group: 'Production', legacy: true },
-  { key: 'daily', path: '/DailyProduction', label: 'Daily Production', icon: 'ClipboardList', group: 'Production', legacy: true },
-  { key: 'weekly', path: '/WeeklyTracker', label: 'Weekly Tracker', icon: 'CalendarRange', group: 'Production', legacy: true },
-  { key: 'hourly', path: '/HourlyTracker', label: 'Hourly Tracker', icon: 'Timer', group: 'Production', legacy: true },
+  { key: 'daily', path: '/DailyProduction', label: 'Daily Production', icon: 'ClipboardList', group: 'Production' },
+  { key: 'weekly', path: '/WeeklyTracker', label: 'Weekly Tracker', icon: 'CalendarRange', group: 'Production' },
+  { key: 'hourly', path: '/HourlyTracker', label: 'Hourly Tracker', icon: 'Timer', group: 'Production' },
 
   { key: 'staff', path: '/staff', label: 'Staff', icon: 'Users', group: 'People' },
   { key: 'teams', path: '/teams', label: 'Teams', icon: 'UsersRound', group: 'People' },
-  { key: 'attendance', path: '/Attendance', label: 'Attendance', icon: 'CalendarCheck', group: 'People', legacy: true },
+  { key: 'attendance', path: '/Attendance', label: 'Attendance', icon: 'CalendarCheck', group: 'People' },
 
   { key: 'store', path: '/store', label: 'Store inventory', icon: 'Warehouse', group: 'Store' },
-  { key: 'finished', path: '/FinishedProducts', label: 'Finished Products', icon: 'Shirt', group: 'Store', legacy: true },
+  { key: 'finished', path: '/FinishedProducts', label: 'Finished Products', icon: 'Shirt', group: 'Store' },
 
-  { key: 'sales', path: '/Sales', label: 'Sales / POS', icon: 'ShoppingCart', group: 'Commerce', legacy: true },
-  { key: 'customers', path: '/Customers', label: 'Customers', icon: 'UserSquare', group: 'Commerce', legacy: true },
-  { key: 'suppliers', path: '/Suppliers', label: 'Suppliers', icon: 'Truck', group: 'Commerce', legacy: true },
+  { key: 'sales', path: '/Sales', label: 'Sales / POS', icon: 'ShoppingCart', group: 'Commerce' },
+  { key: 'customers', path: '/Customers', label: 'Customers', icon: 'UserSquare', group: 'Commerce' },
+  { key: 'suppliers', path: '/Suppliers', label: 'Suppliers', icon: 'Truck', group: 'Commerce' },
 
-  { key: 'finances', path: '/Finances', label: 'Finances', icon: 'Wallet', group: 'Operations', legacy: true },
-  { key: 'power', path: '/PowerOutage', label: 'Power Outage', icon: 'Zap', group: 'Operations', legacy: true },
-  { key: 'reports', path: '/Reports', label: 'Reports', icon: 'BarChart3', group: 'Operations', legacy: true },
-  { key: 'dashboard', path: '/classic', label: 'Classic dashboard', icon: 'Gauge', group: 'Operations', legacy: true },
-
-  { key: 'raw', path: '/RawMaterials', label: 'Raw Materials', icon: 'Package', group: 'Old store pages', legacy: true },
-  { key: 'movements', path: '/StockMovements', label: 'Stock Movements', icon: 'ArrowLeftRight', group: 'Old store pages', legacy: true },
-  { key: 'bin', path: '/BinBook', label: 'Bin Book', icon: 'BookOpen', group: 'Old store pages', legacy: true },
+  { key: 'finances', path: '/Finances', label: 'Finances', icon: 'Wallet', group: 'Operations' },
+  { key: 'power', path: '/PowerOutage', label: 'Power Outage', icon: 'Zap', group: 'Operations' },
+  { key: 'reports', path: '/Reports', label: 'Reports', icon: 'BarChart3', group: 'Operations' },
 
   { key: 'catalog', path: '/settings/products', label: 'Products & Tasks', icon: 'Layers', group: 'Settings' },
   { key: 'notifications', path: '/settings/notifications', label: 'Notifications', icon: 'BellRing', group: 'Settings' },
-  { key: 'users', path: '/UserManagement', label: 'Users & Roles', icon: 'ShieldCheck', group: 'Settings', legacy: true },
-  { key: 'import', path: '/ImportCenter', label: 'Import Center', icon: 'Upload', group: 'Settings', legacy: true },
+  { key: 'users', path: '/UserManagement', label: 'Users & Roles', icon: 'ShieldCheck', group: 'Settings' },
+  { key: 'import', path: '/ImportCenter', label: 'Import Center', icon: 'Upload', group: 'Settings' },
+
+  { key: 'production', path: '/Production', label: 'Old production orders', icon: 'Factory', group: 'Being replaced' },
+  { key: 'dashboard', path: '/classic', label: 'Old dashboard', icon: 'Gauge', group: 'Being replaced' },
+  { key: 'raw', path: '/RawMaterials', label: 'Raw Materials', icon: 'Package', group: 'Being replaced' },
+  { key: 'movements', path: '/StockMovements', label: 'Stock Movements', icon: 'ArrowLeftRight', group: 'Being replaced' },
+  { key: 'bin', path: '/BinBook', label: 'Bin Book', icon: 'BookOpen', group: 'Being replaced' },
 ]
 
 // Per-role access. '*' = every page. Otherwise an explicit allow-list of keys.

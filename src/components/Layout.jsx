@@ -106,7 +106,7 @@ export default function Layout() {
         </header>
 
         <main className="flex-1 overflow-y-auto">
-          <div className={cx('mx-auto max-w-7xl p-4 sm:p-6 lg:p-8', current?.legacy && 'legacy')}>
+          <div className={cx('mx-auto max-w-7xl p-4 sm:p-6 lg:p-8')}>
             <Outlet />
           </div>
         </main>

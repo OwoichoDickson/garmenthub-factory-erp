@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Target, Trash2 } from 'lucide-react'
 import Modal from '../components/Modal'
 import { useCollection } from '../hooks/useCollection'
+import { useStaffAsWorkers } from '../hooks/useStaffAsWorkers'
 import { opts } from '../api/schema'
 import { num, titleCase } from '../lib/format'
 
@@ -51,10 +52,10 @@ const short = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numer
 const weekRange = (start) => `${short(start)} – ${short(addDays(start, 6))}, ${addDays(start, 6).getFullYear()}`
 
 function pctTone(p) {
-  if (p >= 100) return 'text-emerald-300'
-  if (p >= 75) return 'text-blue-300'
-  if (p >= 50) return 'text-amber-300'
-  return 'text-red-300'
+  if (p >= 100) return 'text-good'
+  if (p >= 75) return 'text-brand'
+  if (p >= 50) return 'text-warn'
+  return 'text-bad'
 }
 
 // Default day: today, or Saturday when today is Sunday.
@@ -67,7 +68,7 @@ const EMPTY = { date: '', department: 'sewing', worker_name: '', product_type: '
 
 export default function HourlyTracker() {
   const { rows, loading, create, update, remove } = useCollection('hourly_progress')
-  const { rows: workers } = useCollection('workers', { order: 'name', ascending: true })
+  const { rows: workers } = useStaffAsWorkers()
 
   const [day, setDay] = useState(iso(defaultDay()))
   const [collapsed, setCollapsed] = useState({})
@@ -161,8 +162,8 @@ export default function HourlyTracker() {
       {/* Header */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-100 sm:text-2xl">Hourly Production Tracker</h1>
-          <p className="text-sm text-slate-400">Enugu Fashion &amp; Garment Hub — hourly output by department</p>
+          <h1 className="text-xl font-bold text-ink sm:text-2xl">Hourly Production Tracker</h1>
+          <p className="text-sm text-ink-3">Enugu Fashion &amp; Garment Hub — hourly output by department</p>
         </div>
         <div className="flex items-center gap-2">
           <select className="input w-28" value={year} onChange={(e) => onYear(e.target.value)}>
@@ -176,8 +177,8 @@ export default function HourlyTracker() {
       <div className="mb-5 flex items-center gap-3">
         <button className="btn-ghost px-2.5 py-2.5" onClick={() => goWeek(-1)} aria-label="Previous week"><ChevronLeft size={16} /></button>
         <div className="glass-card px-6 py-2 text-center">
-          <p className="text-[11px] uppercase tracking-wider text-slate-500">Week of</p>
-          <p className="text-sm font-semibold text-slate-100">{weekRange(weekStart)}</p>
+          <p className="text-[11px] uppercase tracking-wider text-ink-3">Week of</p>
+          <p className="text-sm font-semibold text-ink">{weekRange(weekStart)}</p>
         </div>
         <button className="btn-ghost px-2.5 py-2.5" onClick={() => goWeek(1)} aria-label="Next week"><ChevronRight size={16} /></button>
       </div>
@@ -193,12 +194,12 @@ export default function HourlyTracker() {
               key={name}
               onClick={() => setDay(iso(d))}
               className={`rounded-xl border px-4 py-2 text-center transition ${
-                active ? 'border-accent bg-accent/15 text-white' : 'border-slate-700/60 bg-slate-900/40 text-slate-300 hover:bg-slate-800'
+                active ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface text-ink-2 hover:bg-surface-2'
               }`}
             >
-              <p className="text-xs text-slate-400">{name}</p>
+              <p className="text-xs text-ink-3">{name}</p>
               <p className="text-sm font-semibold">{short(d)}</p>
-              {count > 0 && <p className="text-[10px] text-accent">{count} {count === 1 ? 'entry' : 'entries'}</p>}
+              {count > 0 && <p className="text-[10px] text-brand">{count} {count === 1 ? 'entry' : 'entries'}</p>}
             </button>
           )
         })}
@@ -210,18 +211,18 @@ export default function HourlyTracker() {
           <div key={s.key} className="glass-card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
               <button className="flex items-center gap-3 text-left" onClick={() => setCollapsed((c) => ({ ...c, [s.key]: !c[s.key] }))}>
-                <ChevronDown size={18} className={`text-slate-400 transition ${collapsed[s.key] ? '-rotate-90' : ''}`} />
-                <span className="font-semibold uppercase tracking-wide text-slate-100">{s.label}</span>
+                <ChevronDown size={18} className={`text-ink-3 transition ${collapsed[s.key] ? '-rotate-90' : ''}`} />
+                <span className="font-semibold uppercase tracking-wide text-ink">{s.label}</span>
                 {s.target && (
-                  <span className="flex items-center gap-1 text-xs text-slate-400"><Target size={13} /> Target: {s.target}/person</span>
+                  <span className="flex items-center gap-1 text-xs text-ink-3"><Target size={13} /> Target: {s.target}/person</span>
                 )}
               </button>
-              <div className="flex items-center gap-4 text-sm text-slate-400">
-                <span>Day: <b className="text-emerald-300">{num(s.day)}</b></span>
-                <span>Night: <b className="text-blue-300">{num(s.night)}</b></span>
-                <span>Total: <b className="text-slate-100">{num(s.total)}</b></span>
+              <div className="flex items-center gap-4 text-sm text-ink-3">
+                <span>Day: <b className="text-good">{num(s.day)}</b></span>
+                <span>Night: <b className="text-brand">{num(s.night)}</b></span>
+                <span>Total: <b className="text-ink">{num(s.total)}</b></span>
                 {s.key !== 'other' && (
-                  <button className="flex items-center gap-1 font-medium text-accent hover:text-blue-300" onClick={() => openNew(s.key)}>
+                  <button className="flex items-center gap-1 font-medium text-brand hover:text-brand" onClick={() => openNew(s.key)}>
                     <Plus size={15} /> Add
                   </button>
                 )}
@@ -232,36 +233,36 @@ export default function HourlyTracker() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-y border-slate-700/60 bg-slate-900/50 text-left text-xs uppercase tracking-wider text-slate-400">
+                    <tr className="border-y border-line bg-surface-2 text-left text-xs uppercase tracking-wider text-ink-3">
                       {['Hour', 'Team / Worker', 'Product', 'Style', 'Shift', 'Target', 'Output', 'Defects', 'vs Target', 'Remarks', ''].map((h) => (
                         <th key={h} className="whitespace-nowrap px-4 py-3 font-semibold">{h}</th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70">
+                  <tbody className="divide-y divide-line">
                     {loading ? (
-                      <tr><td colSpan={11} className="px-4 py-8 text-center text-slate-500">Loading…</td></tr>
+                      <tr><td colSpan={11} className="px-4 py-8 text-center text-ink-3">Loading…</td></tr>
                     ) : s.rows.length === 0 ? (
-                      <tr><td colSpan={11} className="px-4 py-8 text-center text-slate-500">No entries for {dayName}. Click + Add to record output.</td></tr>
+                      <tr><td colSpan={11} className="px-4 py-8 text-center text-ink-3">No entries for {dayName}. Click + Add to record output.</td></tr>
                     ) : s.rows.map((r) => {
                       const target = Number(r.target || 0)
                       const pct = target ? Math.round((Number(r.units_produced || 0) / target) * 100) : null
                       return (
-                        <tr key={r.id} className="hover:bg-slate-800/40">
-                          <td className="whitespace-nowrap px-4 py-3 text-slate-300">{hourLabel(r.hour)}</td>
-                          <td className="px-4 py-3 text-slate-200">{r.worker_name || '—'}</td>
-                          <td className="px-4 py-3 text-slate-300">{r.product_type ? titleCase(r.product_type) : '—'}</td>
-                          <td className="px-4 py-3 text-slate-400">{r.style_description || '—'}</td>
-                          <td className="px-4 py-3 text-slate-400">{titleCase(r.shift || shiftOf(r.hour))}</td>
-                          <td className="px-4 py-3 text-slate-300">{target ? num(target) : '—'}</td>
-                          <td className="px-4 py-3 font-medium text-slate-100">{num(r.units_produced)}</td>
-                          <td className="px-4 py-3 text-slate-400">{num(r.defects)}</td>
-                          <td className={`px-4 py-3 font-semibold ${pct == null ? 'text-slate-500' : pctTone(pct)}`}>{pct == null ? '—' : `${pct}%`}</td>
-                          <td className="max-w-[16rem] truncate px-4 py-3 text-slate-400" title={r.notes || ''}>{r.notes || '—'}</td>
+                        <tr key={r.id} className="hover:bg-surface-2">
+                          <td className="whitespace-nowrap px-4 py-3 text-ink-2">{hourLabel(r.hour)}</td>
+                          <td className="px-4 py-3 text-ink">{r.worker_name || '—'}</td>
+                          <td className="px-4 py-3 text-ink-2">{r.product_type ? titleCase(r.product_type) : '—'}</td>
+                          <td className="px-4 py-3 text-ink-3">{r.style_description || '—'}</td>
+                          <td className="px-4 py-3 text-ink-3">{titleCase(r.shift || shiftOf(r.hour))}</td>
+                          <td className="px-4 py-3 text-ink-2">{target ? num(target) : '—'}</td>
+                          <td className="px-4 py-3 font-medium text-ink">{num(r.units_produced)}</td>
+                          <td className="px-4 py-3 text-ink-3">{num(r.defects)}</td>
+                          <td className={`px-4 py-3 font-semibold ${pct == null ? 'text-ink-3' : pctTone(pct)}`}>{pct == null ? '—' : `${pct}%`}</td>
+                          <td className="max-w-[16rem] truncate px-4 py-3 text-ink-3" title={r.notes || ''}>{r.notes || '—'}</td>
                           <td className="px-4 py-3">
                             <div className="flex justify-end gap-1">
-                              <button onClick={() => openEdit(r)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-700 hover:text-accent" aria-label="Edit"><Pencil size={15} /></button>
-                              <button onClick={() => setDeleting(r)} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-500/20 hover:text-red-400" aria-label="Delete"><Trash2 size={15} /></button>
+                              <button onClick={() => openEdit(r)} className="rounded-lg p-1.5 text-ink-3 hover:bg-surface-3 hover:text-brand" aria-label="Edit"><Pencil size={15} /></button>
+                              <button onClick={() => setDeleting(r)} className="rounded-lg p-1.5 text-ink-3 hover:bg-bad-soft hover:text-bad" aria-label="Delete"><Trash2 size={15} /></button>
                             </div>
                           </td>
                         </tr>
@@ -293,7 +294,7 @@ export default function HourlyTracker() {
             </div>
             <div>
               <label className="label">Week (auto from date)</label>
-              <input className="input text-slate-400" value={formWeek} readOnly />
+              <input className="input text-ink-3" value={formWeek} readOnly />
             </div>
             <div>
               <label className="label">Department</label>
@@ -351,7 +352,7 @@ export default function HourlyTracker() {
               <label className="label">Remarks</label>
               <textarea rows={3} className="input" value={form.notes} onChange={set('notes')} />
             </div>
-            {error && <p className="text-sm text-red-400 sm:col-span-2">{error}</p>}
+            {error && <p className="text-sm text-bad sm:col-span-2">{error}</p>}
           </div>
         )}
       </Modal>
@@ -361,7 +362,7 @@ export default function HourlyTracker() {
           <button className="btn-ghost" onClick={() => setDeleting(null)}>Cancel</button>
           <button className="btn-danger" onClick={async () => { await remove(deleting.id); setDeleting(null) }}>Delete</button>
         </>}>
-        <p className="text-sm text-slate-300">Remove this hourly entry?</p>
+        <p className="text-sm text-ink-2">Remove this hourly entry?</p>
       </Modal>
     </div>
   )

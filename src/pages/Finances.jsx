@@ -10,9 +10,9 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 function chartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border border-slate-700 bg-panel px-3 py-2 text-xs shadow-glass">
-      <p className="font-medium text-slate-200">{label}</p>
-      <p className="text-accent">{naira(payload[0].value)}</p>
+    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-card">
+      <p className="font-medium text-ink">{label}</p>
+      <p className="text-brand">{naira(payload[0].value)}</p>
     </div>
   )
 }
@@ -49,15 +49,15 @@ export default function Finances() {
               />
             </div>
             <div className="glass-card p-5">
-              <p className="mb-4 text-sm font-semibold text-slate-200">Monthly Expense Summary</p>
+              <p className="mb-4 text-sm font-semibold text-ink">Monthly Expense Summary</p>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={monthly}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                    <XAxis dataKey="month" stroke="#64748b" fontSize={12} tickLine={false} />
-                    <YAxis stroke="#64748b" fontSize={12} tickLine={false} tickFormatter={(v) => `₦${v / 1000}k`} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
+                    <XAxis dataKey="month" stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} />
+                    <YAxis stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} tickFormatter={(v) => `₦${v / 1000}k`} />
                     <Tooltip content={chartTooltip} cursor={{ fill: 'rgba(59,130,246,0.08)' }} />
-                    <Bar dataKey="amount" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="amount" fill="rgb(var(--brand))" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
