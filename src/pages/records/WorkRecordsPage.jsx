@@ -7,6 +7,7 @@ import { Avatar, Badge, Button, Card, EmptyState, Field, Input, PageHeader, Sear
 import { WORK_HOURS, addDays, fmtDay, isoDate, parseDate, slotLabel } from '../../lib/production'
 import { downloadCSV } from '../../lib/csv'
 import { num } from '../../lib/format'
+import TeamProgress from './TeamProgress'
 
 const NO_TEAM = { id: 'none', name: 'No team', color: '#94a3b8' }
 
@@ -26,6 +27,7 @@ function gridColumns(from, to, rows) {
 }
 
 export default function WorkRecordsPage() {
+  const [section, setSection] = useState('progress')
   const [from, setFrom] = useState(isoDate())
   const [to, setTo] = useState(isoDate())
   const [teamId, setTeamId] = useState('')
@@ -186,8 +188,8 @@ export default function WorkRecordsPage() {
     <div className="fade-in">
       <PageHeader
         title="Work records"
-        subtitle="Everything recorded: by hour, team and person. Filter it, then download it."
-        actions={(
+        subtitle="How each team is adding up toward its target, and every entry behind it."
+        actions={section === 'records' && (
           <div className="flex gap-2">
             <Button variant="secondary" icon={Download} onClick={exportCsv} disabled={!rows.length}>CSV</Button>
             <Button variant="secondary" icon={FileText} onClick={exportPdf} loading={exporting} disabled={!rows.length}>PDF</Button>
@@ -195,6 +197,11 @@ export default function WorkRecordsPage() {
         )}
       />
 
+      <div className="mb-5">
+        <Tabs value={section} onChange={setSection} tabs={[{ value: 'progress', label: 'Team progress' }, { value: 'records', label: 'Records' }]} />
+      </div>
+
+      {section === 'progress' ? <TeamProgress /> : (<>
       <Card className="mb-5">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
           {[['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'This week'], ['30', 'Last 30 days']].map(([k, l]) => (
@@ -353,6 +360,7 @@ export default function WorkRecordsPage() {
             </div>
           )}
       </Card>
+      </>)}
     </div>
   )
 }
