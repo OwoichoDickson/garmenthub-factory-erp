@@ -183,3 +183,9 @@ Netlify rebuilds on push. If the Edge Function changed:
 ```bash
 supabase functions deploy send-updates
 ```
+
+## Demo mode (no database)
+
+`npm run build:demo` (or any build with `VITE_DEMO=true`) makes a version that needs no database. It uses sample data held in the browser: about two weeks of hourly work across three teams, plus orders, products and store items. The login page offers one-tap demo accounts (Administrator, Manager, Recorder, Supervisor, Storekeeper, Director). Changes stay in that browser; **Reset demo** in the top strip starts again. No WhatsApp or email is sent.
+
+Netlify builds every pull-request preview in demo mode (see `netlify.toml`), so previews never touch a real database.

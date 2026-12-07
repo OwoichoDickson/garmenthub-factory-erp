@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { IS_DEMO, supabase } from '../lib/supabase'
+import { DemoSignIn } from '../demo/DemoBits'
 import { BarChart3, Layers, MessageCircle, Scissors, UsersRound } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { Button, Field, Input, Tabs } from '../ui'
@@ -122,13 +123,14 @@ export default function Login() {
           <h1 className="text-2xl font-bold tracking-tight text-ink">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
           <p className="mt-1 text-sm text-ink-3">{mode === 'signin' ? 'Sign in to the factory dashboard.' : 'An administrator gives new accounts access.'}</p>
 
-          {signupsOpen && (
+          {signupsOpen && !IS_DEMO && (
             <div className="mt-6">
               <Tabs value={mode} onChange={(m) => { setMode(m); setError(''); setInfo('') }}
                 tabs={[{ value: 'signin', label: 'Sign in' }, { value: 'signup', label: 'Create account' }]} />
             </div>
           )}
 
+          {IS_DEMO ? <DemoSignIn signIn={signIn} /> : (
           <form onSubmit={submit} className="mt-6 space-y-4">
             <Button type="button" variant="secondary" className="w-full" onClick={googleSignIn} loading={googleLoading} disabled={loading}>
               {!googleLoading && <GoogleIcon />} Continue with Google
@@ -147,6 +149,7 @@ export default function Login() {
 
             <Button type="submit" className="w-full" loading={loading}>{mode === 'signin' ? 'Sign in' : 'Create account'}</Button>
           </form>
+          )}
         </div>
       </div>
     </div>

@@ -11,3 +11,12 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Pull-request previews are built as the demo (sample data in the browser, no
+# database), so a preview never reads or writes a real database.
+[context.deploy-preview.environment]
+  VITE_DEMO = "true"
+
+# A branch called "demo" (if branch deploys are on) gives a lasting demo link.
+[context.demo.environment]
+  VITE_DEMO = "true"
