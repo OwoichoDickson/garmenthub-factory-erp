@@ -18,6 +18,10 @@ export const ROLE_LABELS = {
 
 export const FULL_ACCESS_ROLES = ['admin', 'factory_admin', 'manager']
 
+// Roles that can see staff phone numbers and emails. Must match can_see_contacts() in
+// supabase/migrations/20261211000001_v2_access_lockdown.sql (the database enforces it).
+export const CONTACT_ROLES = ['admin', 'factory_admin', 'manager', 'director', 'office_admin']
+
 // page key -> { path, label, icon (lucide name), group }
 export const NAV = [
   { key: 'overview', path: '/', label: 'Overview', icon: 'LayoutDashboard', group: 'Overview' },
@@ -82,6 +86,10 @@ const asArray = (roles) => (Array.isArray(roles) ? roles : roles ? [roles] : [])
 
 export function canAccessAny(roles, key) {
   return asArray(roles).some((r) => canAccess(r, key))
+}
+
+export function canSeeContacts(roles) {
+  return asArray(roles).some((r) => CONTACT_ROLES.includes(r))
 }
 
 export function isFullAccess(roles) {

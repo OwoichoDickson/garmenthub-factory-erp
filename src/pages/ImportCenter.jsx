@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  Upload, FileDown, FileUp, Loader2, CheckCircle2, AlertTriangle, Database,
+  Upload, FileDown, FileUp, Loader2, CheckCircle2, AlertTriangle, Database, ChevronRight, ArrowRightLeft,
 } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import AccessDenied from '../components/AccessDenied'
@@ -9,6 +9,8 @@ import { isFullAccess } from '../auth/roles'
 import { IMPORT_ENTITIES, coerce, DEDUPE, rowKey } from '../api/importEntities'
 import { table } from '../api/db'
 import { parseCSV, downloadCSV } from '../lib/csv'
+import { supabase } from '../lib/supabase'
+import { Button, Card, useToast } from '../ui'
 
 const BATCH = 100
 
@@ -39,54 +41,79 @@ function EntityCard({ entity }) {
         }
       }
 
-      // Keep the CSV line number with each row so error messages are precise.
-      const valid = []
+      // Coerce types and check required columns; keep the CSV line number for messages.
       const reasons = []
       let duplicates = 0
       let skipped = 0
+      let rows = []
       records.forEach((raw, idx) => {
         const line = idx + 2 // +1 for header row, +1 for 1-based
         const row = {}
         for (const fld of entity.fields) row[fld.name] = coerce(raw[fld.name], fld.type)
-
         const missing = entity.required.filter((r) => row[r] == null || row[r] === '')
         if (missing.length) {
           skipped += 1
           reasons.push(`Row ${line}: missing ${missing.join(', ')}`)
           return
         }
+        rows.push({ data: row, line })
+      })
 
-        // Duplicate check — against the DB and rows earlier in this same file.
-        const k = rowKey(row, dedupeCols)
+      // Entity-specific clean-up: names -> ids, value checks.
+      if (entity.prepare) {
+        const prepared = await entity.prepare(rows.map((r) => r.data))
+        rows = rows.flatMap((r, i) => {
+          const p = prepared[i]
+          if (p.error) {
+            skipped += 1
+            reasons.push(`Row ${r.line}: ${p.error}`)
+            return []
+          }
+          return [{ ...p, line: r.line }]
+        })
+      }
+
+      // Duplicate check — against the DB and rows earlier in this same file.
+      const valid = rows.filter((r) => {
+        const k = rowKey(r.data, dedupeCols)
         if (k && seen.has(k)) {
           duplicates += 1
-          reasons.push(`Row ${line}: duplicate (${k}) — ignored`)
-          return
+          reasons.push(`Row ${r.line}: duplicate (${k}) — ignored`)
+          return false
         }
         if (k) seen.add(k)
-
-        valid.push({ data: row, line })
+        return true
       })
+
+      const insert = async (batch) => {
+        const inserted = await table(entity.table).bulkCreate(batch.map((b) => b.data))
+        if (entity.afterInsert) await entity.afterInsert(inserted, batch)
+        return inserted.length || batch.length
+      }
 
       let imported = 0
       for (let i = 0; i < valid.length; i += BATCH) {
         const batch = valid.slice(i, i + BATCH)
         try {
           // Fast path: insert the whole batch in one request.
-          const inserted = await table(entity.table).bulkCreate(batch.map((b) => b.data))
-          imported += inserted.length || batch.length
-        } catch {
+          imported += await insert(batch)
+        } catch (batchErr) {
           // A bad row poisoned the batch — retry each row alone so the good ones
           // still import and only the genuinely-bad rows are skipped.
-          for (const item of batch) {
-            try {
-              await table(entity.table).bulkCreate([item.data])
-              imported += 1
-            } catch (rowErr) {
-              skipped += 1
-              reasons.push(`Row ${item.line}: ${rowErr.message}`)
+          // (If only afterInsert failed, the rows are already in: report, don't retry.)
+          if (/^items saved/.test(batchErr.message)) {
+            imported += batch.length
+            reasons.push(batchErr.message)
+          } else {
+            for (const item of batch) {
+              try {
+                imported += await insert([item])
+              } catch (rowErr) {
+                skipped += 1
+                reasons.push(`Row ${item.line}: ${rowErr.message}`)
+              }
+              setState({ status: 'importing', total, imported, skipped, duplicates, reasons })
             }
-            setState({ status: 'importing', total, imported, skipped, duplicates, reasons })
           }
         }
         setState({ status: 'importing', total, imported, skipped, duplicates, reasons })
@@ -115,6 +142,8 @@ function EntityCard({ entity }) {
           </div>
         </div>
       </div>
+
+      {entity.hint && <p className="mt-3 text-xs text-ink-3">{entity.hint}</p>}
 
       <div className="mt-4 flex gap-2">
         <button className="btn-ghost min-w-0 flex-1 whitespace-nowrap px-3" onClick={downloadTemplate}>
@@ -179,6 +208,78 @@ function EntityCard({ entity }) {
   )
 }
 
+const PENDING_LABELS = {
+  workers: ['worker', 'workers'], bin_items: ['bin item', 'bin items'],
+  bin_entries: ['bin issue', 'bin issues'], raw_materials: ['raw material', 'raw materials'],
+}
+const REPORT_LABELS = [
+  ['staff_created', 'Staff added'], ['staff_matched', 'Matched to existing staff'],
+  ['items_created', 'Store items added'], ['items_matched', 'Matched to existing items'],
+  ['opening_moves', 'Opening stock entries'], ['issues', 'Issues replayed'],
+  ['adjustments', 'Balance corrections'], ['entries_skipped', 'Old issues skipped'],
+  ['attendance_relinked', 'Attendance rows re-linked'], ['hourly_relinked', 'Hourly rows re-linked'],
+]
+
+/** Moves rows in the old tables (workers, Bin Book, raw materials) into staff and the store. */
+function MoveOldData() {
+  const toast = useToast()
+  const [pending, setPending] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [report, setReport] = useState(null)
+
+  const load = async () => {
+    const { data, error } = await supabase.rpc('legacy_pending')
+    if (!error) setPending(data)
+  }
+  useEffect(() => { load() }, [])
+
+  const waiting = pending ? Object.keys(PENDING_LABELS).reduce((n, k) => n + (pending[k] || 0), 0) : 0
+  if (!pending || (!waiting && !report)) return null
+
+  const run = async () => {
+    setBusy(true)
+    const { data, error } = await supabase.rpc('migrate_legacy_data')
+    setBusy(false)
+    if (error) return toast(error.message, 'bad')
+    setReport(data)
+    toast('Old records moved')
+    load()
+  }
+
+  return (
+    <Card className="mb-6 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-warn-soft text-warn">
+            <ArrowRightLeft size={18} />
+          </div>
+          <div>
+            <p className="font-semibold text-ink">Move old data</p>
+            <p className="mt-0.5 text-sm text-ink-3">
+              {waiting
+                ? <>Waiting in the old tables: {Object.entries(PENDING_LABELS).filter(([k]) => pending[k]).map(([k, l]) => `${pending[k]} ${l[pending[k] === 1 ? 0 : 1]}`).join(', ')}.
+                  {' '}Workers become staff; Bin Book and raw materials become store items with their stock history. Old tables are left as they are, and running it again won’t duplicate anything.</>
+                : 'Everything in the old tables has been moved.'}
+            </p>
+          </div>
+        </div>
+        {waiting > 0 && <Button onClick={run} loading={busy} disabled={busy}>Move {waiting} record{waiting === 1 ? '' : 's'}</Button>}
+      </div>
+      {report && (
+        <div className="mt-4 grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-5">
+          {REPORT_LABELS.map(([k, l]) => (
+            <Stat key={k} label={l} value={report[k] ?? 0}
+              tone={k === 'entries_skipped' && report[k] ? 'text-warn' : report[k] ? 'text-ink' : 'text-ink-3'} />
+          ))}
+        </div>
+      )}
+      {report?.notes?.length > 0 && (
+        <ul className="mt-3 space-y-1 text-xs text-warn">{report.notes.slice(0, 20).map((n, i) => <li key={i}>• {n}</li>)}</ul>
+      )}
+    </Card>
+  )
+}
+
 function Stat({ label, value, tone = 'text-ink-2' }) {
   return (
     <div className="rounded-lg border border-line bg-surface-2 py-2">
@@ -207,9 +308,26 @@ export default function ImportCenter() {
         </p>
       </div>
 
+      <MoveOldData />
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {IMPORT_ENTITIES.map((e) => <EntityCard key={e.key} entity={e} />)}
+        {IMPORT_ENTITIES.filter((e) => !e.legacy).map((e) => <EntityCard key={e.key} entity={e} />)}
       </div>
+
+      <details className="group mt-8">
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink-2 hover:text-ink">
+          <ChevronRight size={16} className="transition-transform group-open:rotate-90" />
+          Old tables
+          <span className="font-normal text-ink-3">· for bringing records across from the previous system</span>
+        </summary>
+        <p className="mt-2 text-sm text-ink-3">
+          Import old Workers, Bin Book or Raw Materials CSVs here, then use <span className="text-ink">Move old data</span> above
+          to turn them into staff and store items.
+        </p>
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {IMPORT_ENTITIES.filter((e) => e.legacy).map((e) => <EntityCard key={e.key} entity={e} />)}
+        </div>
+      </details>
     </div>
   )
 }

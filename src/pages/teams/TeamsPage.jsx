@@ -34,7 +34,7 @@ export default function TeamsPage() {
   const { roles } = useAuth()
   const canEdit = isFullAccess(roles)
   const teams = useCollection('teams', { order: 'sort_order', ascending: true })
-  const staff = useCollection('staff', { order: 'full_name', ascending: true })
+  const staff = useCollection('staff', { order: 'full_name', ascending: true, readFrom: 'staff_directory' })
   const [open, setOpen] = useState(null)
 
   const active = staff.rows.filter((s) => s.status === 'active')

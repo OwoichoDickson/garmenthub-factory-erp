@@ -8,7 +8,7 @@ import { deptLabel } from '../lib/people'
 const STATUS = { active: 'active', on_leave: 'on_leave', inactive: 'terminated' }
 
 export function useStaffAsWorkers() {
-  const col = useCollection('staff', { order: 'full_name', ascending: true })
+  const col = useCollection('staff', { order: 'full_name', ascending: true, readFrom: 'staff_directory' })
   const rows = useMemo(() => col.rows.map((s) => ({
     id: s.id,
     name: s.full_name,

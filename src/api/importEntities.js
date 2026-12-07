@@ -2,15 +2,137 @@
  * Importable entities for the Import Center (and a future Export Center).
  * `fields` field names are the EXACT snake_case Supabase columns — template CSV
  * headers must match these so imports need no transformation. `type` drives
- * value coercion: text | number | date | array | json.
+ * value coercion: text | number | date | array | json | boolean.
  * `required` lists NOT-NULL columns (without DB defaults); rows missing them are skipped.
+ *
+ * Fields marked `virtual` are read from the CSV but not saved as-is: the entity's
+ * `prepare(rows)` turns them into real columns (e.g. a team name into team_id).
+ * `prepare` returns, per row, either { data } or { error }.
+ * `afterInsert(inserted, prepared)` runs after each batch (e.g. opening stock).
+ * `legacy: true` puts the entity under "Old tables".
  */
+import { supabase } from '../lib/supabase'
+import { normalizePhone, isEmail, DEPARTMENTS } from '../lib/people'
+import { CATEGORIES, UNITS } from '../lib/store'
 
-const f = (name, type = 'text') => ({ name, type })
+const f = (name, type = 'text', extra = {}) => ({ name, type, ...extra })
+const v = (name, type = 'text') => f(name, type, { virtual: true })
+const lc = (s) => String(s ?? '').trim().toLowerCase()
+
+async function lookup(tableName, col = 'name') {
+  const { data, error } = await supabase.from(tableName).select(`id,${col}`)
+  if (error) throw error
+  return new Map((data || []).map((r) => [lc(r[col]), r.id]))
+}
+const strip = (row, fields) => {
+  const out = { ...row }
+  for (const fl of fields) if (fl.virtual) delete out[fl.name]
+  return out
+}
+const pick = (value, list, label) => {
+  if (value == null || value === '') return { ok: true, value: null }
+  const hit = list.find((o) => lc(o.value) === lc(value) || lc(o.label) === lc(value))
+  return hit ? { ok: true, value: hit.value } : { ok: false, error: `unknown ${label} "${value}"` }
+}
+
+const STAFF_FIELDS = [
+  f('staff_code'), f('full_name'), f('phone'), f('email'), v('team'), f('department'), f('position'),
+  f('daily_goal_points', 'number'), f('weekly_goal_points', 'number'),
+  f('whatsapp_opt_in', 'boolean'), f('email_opt_in', 'boolean'), f('status'), f('hire_date', 'date'), f('notes'),
+]
+
+const STORE_FIELDS = [
+  f('code'), f('name'), f('category'), f('unit'), v('store'), f('reorder_level', 'number'),
+  f('unit_cost', 'number'), f('color'), v('supplier'), f('notes'),
+  v('opening_stock', 'number'), v('opening_date', 'date'),
+]
 
 export const IMPORT_ENTITIES = [
   {
-    key: 'workers', table: 'workers', label: 'Workers', required: ['name'],
+    key: 'staff', table: 'staff', label: 'Staff', required: ['full_name'],
+    hint: 'team = team name; department e.g. Sewing; status active / on_leave / inactive; opt-ins yes/no',
+    fields: STAFF_FIELDS,
+    async prepare(rows) {
+      const teams = await lookup('teams')
+      return rows.map((row) => {
+        const data = strip(row, STAFF_FIELDS)
+        if (row.team) {
+          const id = teams.get(lc(row.team))
+          if (!id) return { error: `unknown team "${row.team}"` }
+          data.team_id = id
+        }
+        const dept = pick(row.department, DEPARTMENTS, 'department')
+        if (!dept.ok) return { error: dept.error }
+        data.department = dept.value
+        const st = pick(row.status || 'active', [
+          { value: 'active' }, { value: 'on_leave', label: 'on leave' }, { value: 'inactive' },
+        ], 'status')
+        if (!st.ok) return { error: st.error }
+        data.status = st.value
+        if (row.phone) {
+          const ph = normalizePhone(row.phone)
+          if (!ph.valid) return { error: `phone "${row.phone}" doesn't look right` }
+          data.phone = ph.value
+        }
+        if (!isEmail(row.email)) return { error: `email "${row.email}" doesn't look right` }
+        for (const k of ['daily_goal_points', 'weekly_goal_points']) data[k] = Math.max(0, Math.round(row[k] || 0))
+        for (const k of ['whatsapp_opt_in', 'email_opt_in']) if (data[k] == null) delete data[k]
+        return { data }
+      })
+    },
+  },
+  {
+    key: 'store_items', table: 'store_items', label: 'Store items', required: ['name'],
+    hint: 'store = Store A / Store B; supplier = supplier name; opening_stock adds an opening entry',
+    fields: STORE_FIELDS,
+    async prepare(rows) {
+      const [stores, suppliers, existing] = await Promise.all([
+        lookup('stores'), lookup('suppliers'),
+        supabase.from('store_items').select('code').then(({ data, error }) => { if (error) throw error; return data || [] }),
+      ])
+      let n = existing.reduce((m, i) => Math.max(m, Number(/^ST-(\d+)$/i.exec(i.code || '')?.[1] || 0)), 0)
+      return rows.map((row) => {
+        const data = strip(row, STORE_FIELDS)
+        const cat = pick(row.category || 'other', CATEGORIES, 'category')
+        if (!cat.ok) return { error: cat.error }
+        data.category = cat.value
+        const unit = lc(row.unit || 'pcs').replace(/^meters?$/, 'metres').replace(/^metre$/, 'metres')
+        if (!UNITS.includes(unit)) return { error: `unknown unit "${row.unit}" (use ${UNITS.join(', ')})` }
+        data.unit = unit
+        if (row.store) {
+          const id = stores.get(lc(row.store))
+          if (!id) return { error: `unknown store "${row.store}"` }
+          data.store_id = id
+        }
+        if (row.supplier) {
+          const id = suppliers.get(lc(row.supplier))
+          if (!id) return { error: `unknown supplier "${row.supplier}" (add it under Suppliers first)` }
+          data.supplier_id = id
+        }
+        if ((row.opening_stock ?? 0) < 0) return { error: 'opening_stock cannot be negative' }
+        data.reorder_level = Math.max(0, row.reorder_level || 0)
+        data.unit_cost = Math.max(0, row.unit_cost || 0)
+        if (!data.code) { n += 1; data.code = `ST-${String(n).padStart(3, '0')}` }
+        return { data, opening: row.opening_stock > 0 ? { quantity: row.opening_stock, date: row.opening_date } : null }
+      })
+    },
+    // Opening stock goes into the stock ledger, linked by item code.
+    async afterInsert(inserted, prepared) {
+      const byCode = new Map(inserted.map((i) => [i.code, i.id]))
+      const moves = prepared
+        .filter((p) => p.opening && byCode.get(p.data.code))
+        .map((p) => ({
+          item_id: byCode.get(p.data.code), kind: 'opening', quantity: p.opening.quantity,
+          move_date: p.opening.date || new Date().toISOString().slice(0, 10),
+          unit_cost: p.data.unit_cost || null, reference: 'Import',
+        }))
+      if (!moves.length) return
+      const { error } = await supabase.from('stock_moves').insert(moves)
+      if (error) throw new Error(`items saved, but opening stock failed: ${error.message}`)
+    },
+  },
+  {
+    key: 'workers', table: 'workers', label: 'Workers', required: ['name'], legacy: true,
     fields: [
       f('name'), f('employee_id'), f('role'), f('department'), f('team'),
       f('shift'), f('phone'), f('hourly_rate', 'number'), f('status'), f('hire_date', 'date'),
@@ -62,7 +184,7 @@ export const IMPORT_ENTITIES = [
     ],
   },
   {
-    key: 'raw_materials', table: 'raw_materials', label: 'Raw Materials', required: ['fabric_type'],
+    legacy: true, key: 'raw_materials', table: 'raw_materials', label: 'Raw Materials', required: ['fabric_type'],
     fields: [
       f('fabric_type'), f('color'), f('gsm', 'number'), f('cost_per_unit', 'number'),
       f('batch_number'), f('warehouse_location'), f('supplier'), f('quantity', 'number'),
@@ -78,7 +200,7 @@ export const IMPORT_ENTITIES = [
     ],
   },
   {
-    key: 'stock_movements', table: 'stock_movements', label: 'Stock Movements', required: [],
+    legacy: true, key: 'stock_movements', table: 'stock_movements', label: 'Stock Movements', required: [],
     fields: [
       f('material_type'), f('item_name'), f('item_id'), f('movement_type'),
       f('quantity', 'number'), f('reference'), f('notes'),
@@ -115,14 +237,14 @@ export const IMPORT_ENTITIES = [
     ],
   },
   {
-    key: 'bin_items', table: 'bin_items', label: 'Bin Items', required: ['name'],
+    legacy: true, key: 'bin_items', table: 'bin_items', label: 'Bin Items', required: ['name'],
     fields: [
       f('name'), f('category'), f('store'), f('unit'),
       f('opening_stock', 'number'), f('current_stock', 'number'), f('reorder_level', 'number'),
     ],
   },
   {
-    key: 'bin_entries', table: 'bin_entries', label: 'Bin Entries', required: [],
+    legacy: true, key: 'bin_entries', table: 'bin_entries', label: 'Bin Entries', required: [],
     fields: [
       f('item_id'), f('item_name'), f('store'), f('date', 'date'), f('month'),
       f('quantity_issued', 'number'), f('issued_to'), f('notes'),
@@ -137,6 +259,8 @@ export const IMPORT_ENTITIES = [
  * expenses, bin issuances legitimately repeat) and are always inserted.
  */
 export const DEDUPE = {
+  staff: ['staff_code'],
+  store_items: ['code'],
   workers: ['employee_id'],
   attendance: ['worker_name', 'date', 'shift'],
   weekly_production_entries: ['date', 'department', 'team_or_worker_name', 'product_type'],
@@ -171,6 +295,8 @@ export function coerce(value, type) {
     }
     case 'array':
       return v.split(/[;,]/).map((s) => s.trim()).filter(Boolean)
+    case 'boolean':
+      return /^(y|yes|true|1|x)$/i.test(v) ? true : /^(n|no|false|0)$/i.test(v) ? false : null
     case 'json':
       try { return JSON.parse(v) } catch { return null }
     default:

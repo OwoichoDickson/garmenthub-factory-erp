@@ -6,7 +6,6 @@ import Modal from '../components/Modal'
 import { useCollection } from '../hooks/useCollection'
 import { opts } from '../api/schema'
 import { titleCase, num, yearsRange } from '../lib/format'
-import { exportWeeklyPDF } from '../lib/weeklyPdf'
 
 const DEPTS = opts.weeklyDept
 const FIELDS = [
@@ -95,7 +94,7 @@ export default function WeeklyTracker() {
         title="Weekly Tracker" icon={CalendarRange} subtitle="Production output by department, week by week"
         actions={
           <>
-            <button className="btn-ghost" onClick={() => exportWeeklyPDF(rows, year)}>
+            <button className="btn-ghost" onClick={async () => (await import('../lib/weeklyPdf')).exportWeeklyPDF(rows, year)}>
               <FileDown size={16} /> Export PDF
             </button>
             <button className="btn-primary" onClick={() => { setEditing(null); setModal(true) }}>

@@ -1,5 +1,6 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
+import { Hourglass, Loader2 } from 'lucide-react'
 import { isSupabaseConfigured } from './lib/supabase'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { canAccessAny, homePathForRoles } from './auth/roles'
@@ -8,40 +9,41 @@ import ConfigNotice from './components/ConfigNotice'
 import Layout from './components/Layout'
 import AccessDenied from './components/AccessDenied'
 import Login from './pages/Login'
+import { Button, ToastProvider } from './ui'
 
-import Dashboard from './pages/Dashboard'
-import DirectorDashboard from './pages/DirectorDashboard'
-import Production from './pages/Production'
-import DailyProduction from './pages/DailyProduction'
-import WeeklyTracker from './pages/WeeklyTracker'
-import HourlyTracker from './pages/HourlyTracker'
-import RawMaterials from './pages/RawMaterials'
-import FinishedProducts from './pages/FinishedProducts'
-import StockMovements from './pages/StockMovements'
-import BinBook from './pages/BinBook'
-import StaffPage from './pages/staff/StaffPage'
-import TeamsPage from './pages/teams/TeamsPage'
-import CatalogPage from './pages/settings/CatalogPage'
-import { ToastProvider } from './ui'
-import OverviewPage from './pages/overview/OverviewPage'
-import OrdersPage from './pages/orders/OrdersPage'
-import OrderDetail from './pages/orders/OrderDetail'
-import RecordPage from './pages/record/RecordPage'
-import TeamBoard from './pages/teams/TeamBoard'
-import StaffProfile from './pages/staff/StaffProfile'
-import StorePage from './pages/store/StorePage'
-import ItemDetail from './pages/store/ItemDetail'
-import StoreHistory from './pages/store/StoreHistory'
-import NotificationsPage from './pages/settings/NotificationsPage'
-import Attendance from './pages/Attendance'
-import Sales from './pages/Sales'
-import Customers from './pages/Customers'
-import Suppliers from './pages/Suppliers'
-import Finances from './pages/Finances'
-import PowerOutage from './pages/PowerOutage'
-import Reports from './pages/Reports'
-import ImportCenter from './pages/ImportCenter'
-import UserManagement from './pages/UserManagement'
+// Pages load on demand so the first visit only downloads what it needs.
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const DirectorDashboard = lazy(() => import('./pages/DirectorDashboard'))
+const Production = lazy(() => import('./pages/Production'))
+const DailyProduction = lazy(() => import('./pages/DailyProduction'))
+const WeeklyTracker = lazy(() => import('./pages/WeeklyTracker'))
+const HourlyTracker = lazy(() => import('./pages/HourlyTracker'))
+const RawMaterials = lazy(() => import('./pages/RawMaterials'))
+const FinishedProducts = lazy(() => import('./pages/FinishedProducts'))
+const StockMovements = lazy(() => import('./pages/StockMovements'))
+const BinBook = lazy(() => import('./pages/BinBook'))
+const StaffPage = lazy(() => import('./pages/staff/StaffPage'))
+const TeamsPage = lazy(() => import('./pages/teams/TeamsPage'))
+const CatalogPage = lazy(() => import('./pages/settings/CatalogPage'))
+const OverviewPage = lazy(() => import('./pages/overview/OverviewPage'))
+const OrdersPage = lazy(() => import('./pages/orders/OrdersPage'))
+const OrderDetail = lazy(() => import('./pages/orders/OrderDetail'))
+const RecordPage = lazy(() => import('./pages/record/RecordPage'))
+const TeamBoard = lazy(() => import('./pages/teams/TeamBoard'))
+const StaffProfile = lazy(() => import('./pages/staff/StaffProfile'))
+const StorePage = lazy(() => import('./pages/store/StorePage'))
+const ItemDetail = lazy(() => import('./pages/store/ItemDetail'))
+const StoreHistory = lazy(() => import('./pages/store/StoreHistory'))
+const NotificationsPage = lazy(() => import('./pages/settings/NotificationsPage'))
+const Attendance = lazy(() => import('./pages/Attendance'))
+const Sales = lazy(() => import('./pages/Sales'))
+const Customers = lazy(() => import('./pages/Customers'))
+const Suppliers = lazy(() => import('./pages/Suppliers'))
+const Finances = lazy(() => import('./pages/Finances'))
+const PowerOutage = lazy(() => import('./pages/PowerOutage'))
+const Reports = lazy(() => import('./pages/Reports'))
+const ImportCenter = lazy(() => import('./pages/ImportCenter'))
+const UserManagement = lazy(() => import('./pages/UserManagement'))
 
 function Spinner() {
   return (
@@ -51,16 +53,26 @@ function Spinner() {
   )
 }
 
+// Shown inside the layout while a page's code downloads.
+function PageLoading() {
+  return (
+    <div className="grid min-h-[50vh] place-items-center">
+      <Loader2 className="animate-spin text-brand" size={28} />
+    </div>
+  )
+}
+
 // Route-level access guard.
 function Guard({ pageKey, children }) {
   const { roles } = useAuth()
-  return canAccessAny(roles, pageKey) ? children : <AccessDenied />
+  if (!canAccessAny(roles, pageKey)) return <AccessDenied />
+  return <Suspense fallback={<PageLoading />}>{children}</Suspense>
 }
 
 // Index route: overview for those who can see it, else their first allowed page.
 function RoleHome() {
   const { roles } = useAuth()
-  if (canAccessAny(roles, 'overview')) return <OverviewPage />
+  if (canAccessAny(roles, 'overview')) return <Suspense fallback={<PageLoading />}><OverviewPage /></Suspense>
   return <Navigate to={homePathForRoles(roles)} replace />
 }
 
@@ -98,10 +110,32 @@ const ROUTES = [
   { path: '/UserManagement', key: 'users', el: <UserManagement /> },
 ]
 
+// Signed in, but no role yet: nothing to show until an admin assigns one.
+function WaitingForAccess() {
+  const { profile, user, signOut, refreshProfile } = useAuth()
+  return (
+    <div className="grid min-h-screen place-items-center bg-canvas p-6">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center shadow-card">
+        <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-warn-soft text-warn"><Hourglass size={22} /></div>
+        <h1 className="mt-4 text-xl font-bold text-ink">Waiting for access</h1>
+        <p className="mt-2 text-sm text-ink-3">
+          You're signed in as <span className="font-medium text-ink">{profile?.email || user?.email}</span>.
+          An administrator needs to give your account a role in Users &amp; Roles before you can use the app.
+        </p>
+        <div className="mt-6 flex justify-center gap-2">
+          <Button variant="secondary" onClick={() => refreshProfile()}>Check again</Button>
+          <Button variant="ghost" onClick={() => signOut()}>Sign out</Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Shell() {
-  const { loading, session } = useAuth()
+  const { loading, session, roles } = useAuth()
   if (loading) return <Spinner />
   if (!session) return <Login />
+  if (!roles.length) return <WaitingForAccess />
 
   return (
     <Routes>

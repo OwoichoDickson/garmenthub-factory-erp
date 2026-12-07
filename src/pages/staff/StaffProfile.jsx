@@ -5,7 +5,7 @@ import { ArrowLeft, Gauge, Layers, ListChecks, Mail, MessageCircle, Pencil, Phon
 import { useQuery } from '../../hooks/useQuery'
 import { useCollection } from '../../hooks/useCollection'
 import { useAuth } from '../../auth/AuthContext'
-import { isFullAccess } from '../../auth/roles'
+import { canSeeContacts, isFullAccess } from '../../auth/roles'
 import { loadCatalog, loadPeople, loadWorkLogs } from '../../api/production'
 import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Progress, Spinner, Stat, Tabs } from '../../ui'
 import { addDays, fmtDay, isoDate, pctTone, slotLabel, startOfWeek } from '../../lib/production'
@@ -20,7 +20,7 @@ export default function StaffProfile() {
   const { roles } = useAuth()
   const [period, setPeriod] = useState('today')
   const [editing, setEditing] = useState(false)
-  const staffApi = useCollection('staff', { order: 'full_name', ascending: true })
+  const staffApi = useCollection('staff', { order: 'full_name', ascending: true, readFrom: 'staff_directory' })
   const today = isoDate()
   const from30 = isoDate(addDays(new Date(), -29))
   const q = useQuery(async () => {
@@ -79,8 +79,10 @@ export default function StaffProfile() {
                 {team && <> · <Link to={`/teams/${team.id}`} className="font-medium text-ink-2 hover:text-brand">{team.name}</Link></>}
               </p>
               <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-3">
+{canSeeContacts(roles) ? (<>
                 <span className="flex items-center gap-1"><Phone size={12} />{p.phone || 'No phone'}{p.phone && p.whatsapp_opt_in && <MessageCircle size={12} className="text-good" aria-label="WhatsApp updates on" />}</span>
                 <span className="flex items-center gap-1"><Mail size={12} />{p.email || 'No email'}</span>
+                </>) : <span>Contact details hidden</span>}
               </div>
             </div>
           </div>

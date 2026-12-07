@@ -54,7 +54,7 @@ export async function loadStaffDaily({ from, to, staffId } = {}) {
 
 export async function loadPeople() {
   const [staff, teams] = await Promise.all([
-    supabase.from('staff').select('*').order('full_name').then(must),
+    supabase.from('staff_directory').select('*').order('full_name').then(must),
     supabase.from('teams').select('*').order('sort_order').then(must),
   ])
   return { staff, teams, teamById: Object.fromEntries(teams.map((t) => [t.id, t])), staffById: Object.fromEntries(staff.map((s) => [s.id, s])) }

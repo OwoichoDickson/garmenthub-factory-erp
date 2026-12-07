@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Mail, MessageCircle, Phone, Plus, Target, UserCheck, Users, UsersRound } from 'lucide-react'
 import { useCollection } from '../../hooks/useCollection'
 import { useAuth } from '../../auth/AuthContext'
-import { isFullAccess } from '../../auth/roles'
+import { canSeeContacts, isFullAccess } from '../../auth/roles'
 import { Avatar, Badge, Button, Card, EmptyState, PageHeader, SearchInput, Select, Spinner, Stat, Tabs, cx } from '../../ui'
 import { deptLabel, statusOf } from '../../lib/people'
 import { num } from '../../lib/format'
@@ -10,8 +10,9 @@ import StaffDrawer from './StaffDrawer'
 
 export default function StaffPage() {
   const { roles } = useAuth()
+  const contacts = canSeeContacts(roles)
   const canEdit = isFullAccess(roles)
-  const staff = useCollection('staff', { order: 'full_name', ascending: true })
+  const staff = useCollection('staff', { order: 'full_name', ascending: true, readFrom: 'staff_directory' })
   const teams = useCollection('teams', { order: 'sort_order', ascending: true })
 
   const [q, setQ] = useState('')
@@ -49,7 +50,9 @@ export default function StaffPage() {
       <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label="Active staff" value={num(counts.active)} hint={`${num(counts.all)} on record`} icon={UserCheck} />
         <Stat label="Teams" value={num(teams.rows.filter((t) => t.active).length)} hint={counts.unassigned ? `${counts.unassigned} active staff not in a team` : 'Everyone is in a team'} icon={UsersRound} tone={counts.unassigned ? 'warn' : 'good'} />
-        <Stat label="WhatsApp updates" value={num(counts.whatsapp)} hint="Opted in with a phone number" icon={MessageCircle} tone="good" />
+        {contacts
+          ? <Stat label="WhatsApp updates" value={num(counts.whatsapp)} hint="Opted in with a phone number" icon={MessageCircle} tone="good" />
+          : <Stat label="WhatsApp updates" value={num(staff.rows.filter((p) => p.whatsapp_opt_in).length)} hint="Opted in" icon={MessageCircle} tone="good" />}
         <Stat label="Combined daily goal" value={`${num(staff.rows.filter((p) => p.status === 'active').reduce((t, p) => t + (p.daily_goal_points || 0), 0))} pts`} hint="Sum of active staff goals" icon={Target} />
       </div>
 
@@ -65,7 +68,7 @@ export default function StaffPage() {
             ]}
           />
           <div className="flex flex-col gap-2 sm:flex-row">
-            <SearchInput value={q} onChange={setQ} placeholder="Search name, code, phone…" className="sm:flex-1 xl:w-72 xl:flex-none" />
+            <SearchInput value={q} onChange={setQ} placeholder={contacts ? 'Search name, code, phone…' : 'Search name, code…'} className="sm:flex-1 xl:w-72 xl:flex-none" />
             <Select value={team} onChange={(e) => setTeam(e.target.value)} className="sm:w-44" aria-label="Filter by team">
               <option value="">All teams</option>
               {teams.rows.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -127,11 +130,13 @@ export default function StaffPage() {
                       </td>
                       <td className="hidden px-4 py-3 lg:table-cell">
                         <div className="space-y-0.5 text-xs">
+{contacts ? (<>
                           <p className={cx('flex items-center gap-1.5', p.phone ? 'text-ink-2' : 'text-ink-3')}>
                             <Phone size={12} />{p.phone || 'No phone'}
                             {p.phone && p.whatsapp_opt_in && <MessageCircle size={12} className="text-good" aria-label="WhatsApp updates on" />}
                           </p>
                           <p className={cx('flex items-center gap-1.5', p.email ? 'text-ink-2' : 'text-ink-3')}><Mail size={12} />{p.email || 'No email'}</p>
+                          </>) : <p className="text-ink-3">Contact hidden</p>}
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-ink">{p.daily_goal_points ? `${num(p.daily_goal_points)} pts` : <span className="font-normal text-ink-3">—</span>}</td>

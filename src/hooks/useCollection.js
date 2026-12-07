@@ -8,11 +8,13 @@ export function useCollection(name, options = {}) {
   const [error, setError] = useState(null)
 
   const api = table(name)
+  // Optional read-only source with the same shape (e.g. staff_directory for staff).
+  const reader = options.readFrom ? table(options.readFrom) : api
 
   const reload = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await api.list(options)
+      const data = await reader.list(options)
       setRows(data)
       setError(null)
     } catch (e) {

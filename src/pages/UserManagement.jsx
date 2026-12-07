@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { ShieldCheck, Loader2, Check } from 'lucide-react'
+import { ShieldCheck, Loader2, Check, Lock, UserPlus } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import StatusBadge from '../components/StatusBadge'
 import { table } from '../api/db'
 import { useAuth } from '../auth/AuthContext'
-import { ROLE_LABELS, NAV, canAccess } from '../auth/roles'
+import { ROLE_LABELS, NAV, canAccess, CONTACT_ROLES } from '../auth/roles'
+import { supabase } from '../lib/supabase'
+import { Badge, Card, Switch } from '../ui'
 import { fmtDate } from '../lib/format'
 
 const ROLES = Object.keys(ROLE_LABELS)
@@ -16,12 +18,22 @@ export default function UserManagement() {
   const [loading, setLoading] = useState(true)
   const [savingId, setSavingId] = useState(null)
   const [error, setError] = useState('')
+  const [signupsOpen, setSignupsOpen] = useState(true)
+
+  const toggleSignups = async (open) => {
+    setSignupsOpen(open)
+    const { error: e } = await supabase.from('app_settings').update({ signups_open: open, updated_at: new Date().toISOString() }).eq('id', 1)
+    if (e) { setSignupsOpen(!open); setError(e.message) }
+  }
 
   const load = async () => {
     setLoading(true)
     try {
       const rows = await table('profiles').list({ order: 'created_at', ascending: true })
-      setProfiles(rows)
+      // People waiting for access first.
+      setProfiles([...rows.filter((u) => !rolesOf(u).length), ...rows.filter((u) => rolesOf(u).length)])
+      const { data } = await supabase.from('app_settings').select('signups_open').eq('id', 1).maybeSingle()
+      setSignupsOpen(data?.signups_open ?? true)
     } catch (e) {
       setError(e.message)
     } finally {
@@ -36,16 +48,12 @@ export default function UserManagement() {
     const next = current.includes(role)
       ? current.filter((r) => r !== role)
       : [...current, role]
-    if (next.length === 0) {
-      setError('A user must have at least one role.')
-      return
-    }
     setSavingId(u.id)
     setError('')
     try {
       // roles is the source of truth; role mirrors the first for compatibility.
-      await table('profiles').update(u.id, { roles: next, role: next[0] })
-      setProfiles((p) => p.map((x) => (x.id === u.id ? { ...x, roles: next, role: next[0] } : x)))
+      await table('profiles').update(u.id, { roles: next, role: next[0] ?? null })
+      setProfiles((p) => p.map((x) => (x.id === u.id ? { ...x, roles: next, role: next[0] ?? null } : x)))
       if (u.id === user?.id) await refreshProfile()
     } catch (e) {
       setError(e.message)
@@ -57,6 +65,23 @@ export default function UserManagement() {
   return (
     <div className="fade-in">
       <PageHeader title="Users & Roles" icon={ShieldCheck} subtitle="Assign one or more roles per user — access is the combination of all their roles" />
+
+      <Card className="mb-6 flex items-center justify-between gap-4 p-5">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${signupsOpen ? 'bg-brand-soft text-brand' : 'bg-surface-3 text-ink-3'}`}>
+            {signupsOpen ? <UserPlus size={18} /> : <Lock size={18} />}
+          </div>
+          <div>
+            <p className="font-semibold text-ink">New accounts</p>
+            <p className="mt-0.5 max-w-xl text-sm text-ink-3">
+              {signupsOpen
+                ? 'Anyone with the link can create an account. New accounts get no access until you give them a role below.'
+                : 'Sign-ups are closed: the login page hides “Create account” and new Google sign-ins are refused. Existing users are not affected.'}
+            </p>
+          </div>
+        </div>
+        <div className="w-28 shrink-0"><Switch checked={signupsOpen} onChange={toggleSignups} label={signupsOpen ? 'Open' : 'Closed'} /></div>
+      </Card>
 
       {error && <p className="mb-4 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad ring-1 ring-bad/30">{error}</p>}
 
@@ -81,6 +106,7 @@ export default function UserManagement() {
                   <tr key={u.id} className="hover:bg-surface-2 align-top">
                     <td className="px-5 py-4 font-medium text-ink">
                       {u.full_name || '—'} {isSelf && <span className="text-xs text-ink-3">(you)</span>}
+                      {!userRoles.length && <div className="mt-1"><Badge tone="warn" dot>Waiting for access</Badge></div>}
                     </td>
                     <td className="px-5 py-4 text-ink-3">{u.email}</td>
                     <td className="px-5 py-4 text-ink-3">{fmtDate(u.created_at)}</td>
@@ -121,7 +147,10 @@ export default function UserManagement() {
 
       {/* Role access guide */}
       <h2 className="mb-3 text-sm font-semibold text-ink-2">Role Access Guide</h2>
-      <p className="mb-3 text-xs text-ink-3">A user with several roles can see every page any of those roles unlocks.</p>
+      <p className="mb-3 text-xs text-ink-3">
+        A user with several roles can see every page any of those roles unlocks. A user with no role sees nothing.
+        Staff phone numbers and emails are visible only to {CONTACT_ROLES.map((r) => ROLE_LABELS[r]).join(', ')}.
+      </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ROLES.map((role) => {
           const pages = NAV.filter((n) => canAccess(role, n.key))

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
 import { BarChart3, Layers, MessageCircle, Scissors, UsersRound } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { Button, Field, Input, Tabs } from '../ui'
@@ -21,6 +22,12 @@ const FEATURES = [
   { icon: MessageCircle, title: 'Updates on WhatsApp', text: 'Staff receive their daily and weekly progress automatically.' },
 ]
 
+// Supabase reports a refused sign-up (handle_new_user) as a generic database error.
+const authMessage = (msg, fallback) =>
+  /database error saving new user|SIGNUPS_CLOSED/i.test(msg || '')
+    ? 'New accounts are closed. Ask an administrator to open sign-ups, then try again.'
+    : msg || fallback
+
 export default function Login() {
   const { signIn, signUp, signInWithGoogle } = useAuth()
   const [mode, setMode] = useState('signin')
@@ -29,7 +36,20 @@ export default function Login() {
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
+  const [signupsOpen, setSignupsOpen] = useState(true)
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+
+  useEffect(() => {
+    supabase.from('app_settings').select('signups_open').eq('id', 1).maybeSingle()
+      .then(({ data }) => { if (data && !data.signups_open) { setSignupsOpen(false); setMode('signin') } })
+    // Errors from a Google sign-in come back in the address.
+    const params = new URLSearchParams(window.location.search + window.location.hash.replace(/^#/, '&'))
+    const desc = params.get('error_description')
+    if (desc) {
+      setError(authMessage(desc, 'Sign-in failed.'))
+      window.history.replaceState({}, '', window.location.pathname)
+    }
+  }, [])
 
   const googleSignIn = async () => {
     setError('')
@@ -38,7 +58,7 @@ export default function Login() {
       const { error: err } = await signInWithGoogle()
       if (err) throw err
     } catch (err) {
-      setError(err.message || 'Google sign-in failed.')
+      setError(authMessage(err.message, 'Google sign-in failed.'))
       setGoogleLoading(false)
     }
   }
@@ -53,11 +73,11 @@ export default function Login() {
       } else {
         const { error: err } = await signUp(form.email, form.password, form.fullName)
         if (err) throw err
-        setInfo('Account created. If email confirmation is on, check your inbox; otherwise sign in now.')
+        setInfo('Account created. If email confirmation is on, check your inbox; otherwise sign in now. An administrator will give you access.')
         setMode('signin')
       }
     } catch (err) {
-      setError(err.message || 'Sign-in failed.')
+      setError(authMessage(err.message, 'Sign-in failed.'))
     } finally { setLoading(false) }
   }
 
@@ -100,12 +120,14 @@ export default function Login() {
             <p className="text-lg font-bold text-ink">GarmentHub</p>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
-          <p className="mt-1 text-sm text-ink-3">{mode === 'signin' ? 'Sign in to the factory dashboard.' : 'The first account created becomes the Administrator.'}</p>
+          <p className="mt-1 text-sm text-ink-3">{mode === 'signin' ? 'Sign in to the factory dashboard.' : 'An administrator gives new accounts access.'}</p>
 
-          <div className="mt-6">
-            <Tabs value={mode} onChange={(m) => { setMode(m); setError(''); setInfo('') }}
-              tabs={[{ value: 'signin', label: 'Sign in' }, { value: 'signup', label: 'Create account' }]} />
-          </div>
+          {signupsOpen && (
+            <div className="mt-6">
+              <Tabs value={mode} onChange={(m) => { setMode(m); setError(''); setInfo('') }}
+                tabs={[{ value: 'signin', label: 'Sign in' }, { value: 'signup', label: 'Create account' }]} />
+            </div>
+          )}
 
           <form onSubmit={submit} className="mt-6 space-y-4">
             <Button type="button" variant="secondary" className="w-full" onClick={googleSignIn} loading={googleLoading} disabled={loading}>
