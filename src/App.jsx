@@ -32,6 +32,7 @@ import StaffProfile from './pages/staff/StaffProfile'
 import StorePage from './pages/store/StorePage'
 import ItemDetail from './pages/store/ItemDetail'
 import StoreHistory from './pages/store/StoreHistory'
+import NotificationsPage from './pages/settings/NotificationsPage'
 import Attendance from './pages/Attendance'
 import Sales from './pages/Sales'
 import Customers from './pages/Customers'
@@ -73,6 +74,7 @@ const ROUTES = [
   { path: '/store', key: 'store', el: <StorePage /> },
   { path: '/store/items/:id', key: 'store', el: <ItemDetail /> },
   { path: '/store/history', key: 'store', el: <StoreHistory /> },
+  { path: '/settings/notifications', key: 'notifications', el: <NotificationsPage /> },
   { path: '/DirectorDashboard', key: 'director', el: <DirectorDashboard /> },
   { path: '/Production', key: 'production', el: <Production /> },
   { path: '/DailyProduction', key: 'daily', el: <DailyProduction /> },

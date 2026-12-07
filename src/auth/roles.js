@@ -52,6 +52,7 @@ export const NAV = [
   { key: 'bin', path: '/BinBook', label: 'Bin Book', icon: 'BookOpen', group: 'Old store pages', legacy: true },
 
   { key: 'catalog', path: '/settings/products', label: 'Products & Tasks', icon: 'Layers', group: 'Settings' },
+  { key: 'notifications', path: '/settings/notifications', label: 'Notifications', icon: 'BellRing', group: 'Settings' },
   { key: 'users', path: '/UserManagement', label: 'Users & Roles', icon: 'ShieldCheck', group: 'Settings', legacy: true },
   { key: 'import', path: '/ImportCenter', label: 'Import Center', icon: 'Upload', group: 'Settings', legacy: true },
 ]

@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, Eye, Factory, CalendarRange, Timer, Package, Shirt, ArrowLeftRight, BookOpen,
   Users, UsersRound, CalendarCheck, ShoppingCart, UserSquare, Truck, Wallet, Zap, BarChart3,
-  ShieldCheck, Upload, ClipboardList, Layers, Scissors, ClipboardCheck, PenLine, Gauge, Warehouse,
+  ShieldCheck, Upload, ClipboardList, Layers, Scissors, ClipboardCheck, PenLine, Gauge, Warehouse, BellRing,
 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { navForRoles } from '../auth/roles'
@@ -11,7 +11,7 @@ import { cx } from '../ui'
 export const ICONS = {
   LayoutDashboard, Eye, Factory, CalendarRange, Timer, Package, Shirt, ArrowLeftRight, BookOpen,
   Users, UsersRound, CalendarCheck, ShoppingCart, UserSquare, Truck, Wallet, Zap, BarChart3,
-  ShieldCheck, Upload, ClipboardList, Layers, ClipboardCheck, PenLine, Gauge, Warehouse,
+  ShieldCheck, Upload, ClipboardList, Layers, ClipboardCheck, PenLine, Gauge, Warehouse, BellRing,
 }
 
 function groupBy(items) {
