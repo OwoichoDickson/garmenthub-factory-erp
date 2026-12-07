@@ -29,6 +29,7 @@ const OverviewPage = lazy(() => import('./pages/overview/OverviewPage'))
 const OrdersPage = lazy(() => import('./pages/orders/OrdersPage'))
 const OrderDetail = lazy(() => import('./pages/orders/OrderDetail'))
 const RecordPage = lazy(() => import('./pages/record/RecordPage'))
+const WorkRecordsPage = lazy(() => import('./pages/records/WorkRecordsPage'))
 const TeamBoard = lazy(() => import('./pages/teams/TeamBoard'))
 const StaffProfile = lazy(() => import('./pages/staff/StaffProfile'))
 const StorePage = lazy(() => import('./pages/store/StorePage'))
@@ -89,6 +90,7 @@ const ROUTES = [
   { path: '/settings/notifications', key: 'notifications', el: <NotificationsPage /> },
   { path: '/DirectorDashboard', key: 'director', el: <DirectorDashboard /> },
   { path: '/Production', key: 'production', el: <Production /> },
+  { path: '/records', key: 'records', el: <WorkRecordsPage /> },
   { path: '/DailyProduction', key: 'daily', el: <DailyProduction /> },
   { path: '/WeeklyTracker', key: 'weekly', el: <WeeklyTracker /> },
   { path: '/HourlyTracker', key: 'hourly', el: <HourlyTracker /> },

@@ -44,6 +44,20 @@ export async function loadWorkLogs({ from, to, staffId, teamId, limit } = {}) {
   return must(await q)
 }
 
+/** Every work log in a date range, fetched in pages (the API returns at most 1000 rows per request). */
+export async function loadAllWorkLogs({ from, to }) {
+  const size = 1000
+  const out = []
+  for (let start = 0; ; start += size) {
+    const page = must(await supabase.from('work_logs').select('*')
+      .gte('work_date', from).lte('work_date', to)
+      .order('work_date', { ascending: false }).order('slot', { ascending: false }).order('created_at', { ascending: false }).order('id')
+      .range(start, start + size - 1))
+    out.push(...page)
+    if (page.length < size) return out
+  }
+}
+
 export async function loadStaffDaily({ from, to, staffId } = {}) {
   let q = supabase.from('staff_daily').select('*')
   if (from) q = q.gte('work_date', from)

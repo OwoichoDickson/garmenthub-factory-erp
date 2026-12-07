@@ -29,6 +29,7 @@ export const NAV = [
 
   { key: 'orders', path: '/orders', label: 'Orders', icon: 'ClipboardCheck', group: 'Production' },
   { key: 'record', path: '/record', label: 'Record work', icon: 'PenLine', group: 'Production' },
+  { key: 'records', path: '/records', label: 'Work records', icon: 'History', group: 'Production' },
   { key: 'daily', path: '/DailyProduction', label: 'Daily Production', icon: 'ClipboardList', group: 'Production' },
   { key: 'weekly', path: '/WeeklyTracker', label: 'Weekly Tracker', icon: 'CalendarRange', group: 'Production' },
 
@@ -65,10 +66,10 @@ const ACCESS = {
   admin: '*',
   factory_admin: '*',
   manager: '*',
-  director: ['overview', 'orders', 'store', 'director', 'staff', 'teams', 'catalog'],
-  supervisor: ['overview', 'orders', 'record', 'store', 'production', 'daily', 'weekly', 'staff', 'teams', 'catalog'],
-  recorder: ['overview', 'record', 'orders', 'daily', 'staff', 'teams', 'catalog'],
-  team_lead: ['overview', 'orders', 'staff', 'teams'],
+  director: ['overview', 'orders', 'records', 'store', 'director', 'staff', 'teams', 'catalog'],
+  supervisor: ['overview', 'orders', 'record', 'records', 'store', 'production', 'daily', 'weekly', 'staff', 'teams', 'catalog'],
+  recorder: ['overview', 'record', 'records', 'orders', 'daily', 'staff', 'teams', 'catalog'],
+  team_lead: ['overview', 'orders', 'records', 'staff', 'teams'],
   office_admin: ['overview', 'staff', 'teams', 'attendance', 'power'],
   storekeeper: ['store', 'raw', 'finished', 'movements', 'suppliers', 'power', 'bin', 'daily'],
   floor_assistant: ['daily', 'weekly', 'hourly'],
