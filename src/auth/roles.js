@@ -35,10 +35,8 @@ export const NAV = [
   { key: 'teams', path: '/teams', label: 'Teams', icon: 'UsersRound', group: 'People' },
   { key: 'attendance', path: '/Attendance', label: 'Attendance', icon: 'CalendarCheck', group: 'People', legacy: true },
 
-  { key: 'raw', path: '/RawMaterials', label: 'Raw Materials', icon: 'Package', group: 'Store', legacy: true },
+  { key: 'store', path: '/store', label: 'Store inventory', icon: 'Warehouse', group: 'Store' },
   { key: 'finished', path: '/FinishedProducts', label: 'Finished Products', icon: 'Shirt', group: 'Store', legacy: true },
-  { key: 'movements', path: '/StockMovements', label: 'Stock Movements', icon: 'ArrowLeftRight', group: 'Store', legacy: true },
-  { key: 'bin', path: '/BinBook', label: 'Bin Book', icon: 'BookOpen', group: 'Store', legacy: true },
 
   { key: 'sales', path: '/Sales', label: 'Sales / POS', icon: 'ShoppingCart', group: 'Commerce', legacy: true },
   { key: 'customers', path: '/Customers', label: 'Customers', icon: 'UserSquare', group: 'Commerce', legacy: true },
@@ -48,6 +46,10 @@ export const NAV = [
   { key: 'power', path: '/PowerOutage', label: 'Power Outage', icon: 'Zap', group: 'Operations', legacy: true },
   { key: 'reports', path: '/Reports', label: 'Reports', icon: 'BarChart3', group: 'Operations', legacy: true },
   { key: 'dashboard', path: '/classic', label: 'Classic dashboard', icon: 'Gauge', group: 'Operations', legacy: true },
+
+  { key: 'raw', path: '/RawMaterials', label: 'Raw Materials', icon: 'Package', group: 'Old store pages', legacy: true },
+  { key: 'movements', path: '/StockMovements', label: 'Stock Movements', icon: 'ArrowLeftRight', group: 'Old store pages', legacy: true },
+  { key: 'bin', path: '/BinBook', label: 'Bin Book', icon: 'BookOpen', group: 'Old store pages', legacy: true },
 
   { key: 'catalog', path: '/settings/products', label: 'Products & Tasks', icon: 'Layers', group: 'Settings' },
   { key: 'users', path: '/UserManagement', label: 'Users & Roles', icon: 'ShieldCheck', group: 'Settings', legacy: true },
@@ -59,12 +61,12 @@ const ACCESS = {
   admin: '*',
   factory_admin: '*',
   manager: '*',
-  director: ['overview', 'orders', 'director', 'staff', 'teams', 'catalog'],
-  supervisor: ['overview', 'orders', 'record', 'production', 'daily', 'weekly', 'staff', 'teams', 'catalog'],
+  director: ['overview', 'orders', 'store', 'director', 'staff', 'teams', 'catalog'],
+  supervisor: ['overview', 'orders', 'record', 'store', 'production', 'daily', 'weekly', 'staff', 'teams', 'catalog'],
   recorder: ['overview', 'record', 'orders', 'hourly', 'daily', 'staff', 'teams', 'catalog'],
   team_lead: ['overview', 'orders', 'staff', 'teams'],
   office_admin: ['overview', 'staff', 'teams', 'attendance', 'power'],
-  storekeeper: ['raw', 'finished', 'movements', 'suppliers', 'power', 'bin', 'daily'],
+  storekeeper: ['store', 'raw', 'finished', 'movements', 'suppliers', 'power', 'bin', 'daily'],
   floor_assistant: ['daily', 'weekly', 'hourly'],
 }
 
@@ -90,7 +92,12 @@ export function navForRoles(roles) {
   return NAV.filter((item) => canAccessAny(roles, item.key))
 }
 
+// Preferred landing page for roles without the Overview.
+const ROLE_HOME = { storekeeper: '/store' }
+
 export function homePathForRoles(roles) {
+  const preferred = asArray(roles).map((r) => ROLE_HOME[r]).find(Boolean)
+  if (preferred) return preferred
   const first = navForRoles(roles)[0]
   return first ? first.path : '/'
 }

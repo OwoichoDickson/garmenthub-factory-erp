@@ -29,6 +29,9 @@ import OrderDetail from './pages/orders/OrderDetail'
 import RecordPage from './pages/record/RecordPage'
 import TeamBoard from './pages/teams/TeamBoard'
 import StaffProfile from './pages/staff/StaffProfile'
+import StorePage from './pages/store/StorePage'
+import ItemDetail from './pages/store/ItemDetail'
+import StoreHistory from './pages/store/StoreHistory'
 import Attendance from './pages/Attendance'
 import Sales from './pages/Sales'
 import Customers from './pages/Customers'
@@ -67,6 +70,9 @@ const ROUTES = [
   { path: '/record', key: 'record', el: <RecordPage /> },
   { path: '/teams/:id', key: 'teams', el: <TeamBoard /> },
   { path: '/staff/:id', key: 'staff', el: <StaffProfile /> },
+  { path: '/store', key: 'store', el: <StorePage /> },
+  { path: '/store/items/:id', key: 'store', el: <ItemDetail /> },
+  { path: '/store/history', key: 'store', el: <StoreHistory /> },
   { path: '/DirectorDashboard', key: 'director', el: <DirectorDashboard /> },
   { path: '/Production', key: 'production', el: <Production /> },
   { path: '/DailyProduction', key: 'daily', el: <DailyProduction /> },

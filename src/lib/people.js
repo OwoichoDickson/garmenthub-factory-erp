@@ -55,6 +55,8 @@ export function friendlyError(e) {
   const msg = e?.message || String(e || '')
   if (e?.code === '23505' || /duplicate key/i.test(msg)) {
     if (/staff_code/.test(msg)) return 'That staff code is already used by someone else.'
+    if (/store_items_code/.test(msg)) return 'That item code is already used.'
+    if (/stock_moves_one_opening/.test(msg)) return 'This item already has an opening stock entry.'
     if (/name/.test(msg)) return 'That name is already used.'
     return 'That record already exists.'
   }
