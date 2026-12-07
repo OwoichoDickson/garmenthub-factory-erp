@@ -7,6 +7,8 @@ import { NAV, ROLE_LABELS } from '../auth/roles'
 import { currentShift, SHIFTS } from '../lib/format'
 import { Avatar, IconButton, cx } from '../ui'
 import { useTheme } from '../ui/theme'
+import { IS_DEMO } from '../lib/supabase'
+import { DemoBar } from '../demo/DemoBits'
 
 const SHIFT_DOT = { morning: 'bg-amber-400', afternoon: 'bg-sky-500', night: 'bg-violet-500' }
 
@@ -87,6 +89,7 @@ export default function Layout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
+        {IS_DEMO && <DemoBar />}
         <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface/80 px-4 backdrop-blur sm:px-6">
           <IconButton icon={Menu} label="Open menu" onClick={() => setMobileOpen(true)} className="lg:hidden" />
           <div className="flex items-center gap-2 lg:hidden">

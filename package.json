@@ -3,11 +3,12 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "GarmentHub — Factory ERP for the Enugu Fashion & Garment Hub",
+  "description": "GarmentHub \u2014 Factory ERP for the Enugu Fashion & Garment Hub",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:demo": "VITE_DEMO=true vite build --outDir dist-demo"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
