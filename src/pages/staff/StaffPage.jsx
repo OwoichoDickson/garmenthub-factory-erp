@@ -43,7 +43,7 @@ export default function StaffPage() {
     <div className="fade-in">
       <PageHeader
         title="Staff"
-        subtitle="Everyone on the factory floor, their team, contact details and goals."
+        subtitle="Everyone on the factory floor, their team and contact details. Goals are set per team."
         actions={canEdit && <Button icon={Plus} onClick={() => setOpen('new')}>Add staff</Button>}
       />
 
@@ -53,7 +53,7 @@ export default function StaffPage() {
         {contacts
           ? <Stat label="WhatsApp updates" value={num(counts.whatsapp)} hint="Opted in with a phone number" icon={MessageCircle} tone="good" />
           : <Stat label="WhatsApp updates" value={num(staff.rows.filter((p) => p.whatsapp_opt_in).length)} hint="Opted in" icon={MessageCircle} tone="good" />}
-        <Stat label="Combined daily goal" value={`${num(staff.rows.filter((p) => p.status === 'active').reduce((t, p) => t + (p.daily_goal_points || 0), 0))} pts`} hint="Sum of active staff goals" icon={Target} />
+        <Stat label="Team goals per day" value={`${num(teams.rows.filter((t) => t.active).reduce((s, t) => s + (t.daily_goal_points || 0), 0))} pts`} hint="All active teams together" icon={Target} />
       </div>
 
       <Card>
@@ -97,8 +97,6 @@ export default function StaffPage() {
                   <th className="px-4 py-2.5 font-medium">Team</th>
                   <th className="hidden px-4 py-2.5 font-medium xl:table-cell">Role</th>
                   <th className="hidden px-4 py-2.5 font-medium lg:table-cell">Contact</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Goal / day</th>
-                  <th className="hidden px-4 py-2.5 text-right font-medium xl:table-cell">Goal / week</th>
                   <th className="px-4 py-2.5 font-medium">Status</th>
                 </tr>
               </thead>
@@ -139,8 +137,6 @@ export default function StaffPage() {
                           </>) : <p className="text-ink-3">Contact hidden</p>}
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-ink">{p.daily_goal_points ? `${num(p.daily_goal_points)} pts` : <span className="font-normal text-ink-3">—</span>}</td>
-                      <td className="hidden whitespace-nowrap px-4 py-3 text-right text-ink-2 xl:table-cell">{p.weekly_goal_points ? `${num(p.weekly_goal_points)} pts` : <span className="text-ink-3">—</span>}</td>
                       <td className="px-4 py-3"><Badge tone={st.tone} dot>{st.label}</Badge></td>
                     </tr>
                   )

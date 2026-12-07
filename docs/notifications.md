@@ -2,10 +2,12 @@
 
 Each active staff member can get an update at **9 AM, 12 PM, 3 PM and 6 PM** (close of work), factory time (Africa/Lagos). The update shows:
 
-- their points today against their daily goal, plus pieces done
+- their points and pieces today
 - their top tasks today
-- their points this week against their weekly goal
-- their team's points today, and their place in the team
+- their points this week
+- their team's points today against the **team's** daily goal, and their share of it
+
+Goals belong to teams, not people (set them on **Teams**). Work is recorded every hour in **Record work**; each update counts everything recorded up to that time.
 
 Admins control everything from **Settings › Notifications**:
 

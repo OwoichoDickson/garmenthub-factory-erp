@@ -31,7 +31,6 @@ export const NAV = [
   { key: 'record', path: '/record', label: 'Record work', icon: 'PenLine', group: 'Production' },
   { key: 'daily', path: '/DailyProduction', label: 'Daily Production', icon: 'ClipboardList', group: 'Production' },
   { key: 'weekly', path: '/WeeklyTracker', label: 'Weekly Tracker', icon: 'CalendarRange', group: 'Production' },
-  { key: 'hourly', path: '/HourlyTracker', label: 'Hourly Tracker', icon: 'Timer', group: 'Production' },
 
   { key: 'staff', path: '/staff', label: 'Staff', icon: 'Users', group: 'People' },
   { key: 'teams', path: '/teams', label: 'Teams', icon: 'UsersRound', group: 'People' },
@@ -58,6 +57,7 @@ export const NAV = [
   { key: 'raw', path: '/RawMaterials', label: 'Raw Materials', icon: 'Package', group: 'Being replaced' },
   { key: 'movements', path: '/StockMovements', label: 'Stock Movements', icon: 'ArrowLeftRight', group: 'Being replaced' },
   { key: 'bin', path: '/BinBook', label: 'Bin Book', icon: 'BookOpen', group: 'Being replaced' },
+  { key: 'hourly', path: '/HourlyTracker', label: 'Old hourly tracker', icon: 'Timer', group: 'Being replaced' },
 ]
 
 // Per-role access. '*' = every page. Otherwise an explicit allow-list of keys.
@@ -67,7 +67,7 @@ const ACCESS = {
   manager: '*',
   director: ['overview', 'orders', 'store', 'director', 'staff', 'teams', 'catalog'],
   supervisor: ['overview', 'orders', 'record', 'store', 'production', 'daily', 'weekly', 'staff', 'teams', 'catalog'],
-  recorder: ['overview', 'record', 'orders', 'hourly', 'daily', 'staff', 'teams', 'catalog'],
+  recorder: ['overview', 'record', 'orders', 'daily', 'staff', 'teams', 'catalog'],
   team_lead: ['overview', 'orders', 'staff', 'teams'],
   office_admin: ['overview', 'staff', 'teams', 'attendance', 'power'],
   storekeeper: ['store', 'raw', 'finished', 'movements', 'suppliers', 'power', 'bin', 'daily'],

@@ -72,14 +72,14 @@ Open the app and choose **Create account**. The first account becomes **Administ
 
 Every later account starts with **no access**. It sees a "Waiting for access" screen and can't read any data until you give it a role in **Users & Roles**, where new accounts are listed first.
 
-Staff phone numbers and emails are visible only to Administrator, Factory Admin, Production Manager, Director and Office Admin. Other roles see names, teams and goals. To change that list, edit `can_see_contacts()` in a new migration and `CONTACT_ROLES` in `src/auth/roles.js`.
+Staff phone numbers and emails are visible only to Administrator, Factory Admin, Production Manager, Director and Office Admin. Other roles see names and teams. To change that list, edit `can_see_contacts()` in a new migration and `CONTACT_ROLES` in `src/auth/roles.js`.
 
 Then:
 
 1. Ask everyone else to create an account. Give them roles in **Users & Roles**. Once everyone is in, switch **New accounts** to *Closed*. The login page then hides "Create account", and the database refuses new sign-ups, including through Google. Open it again whenever someone joins.
 2. Set up, in this order:
    - **Settings › Products & tasks:** products, their operations and difficulty 1–5.
-   - **Teams:** the teams, then **Staff:** the staff, with phone numbers, emails and goals.
+   - **Teams:** the teams and each team's daily goal in points, then **Staff:** the staff, with phone numbers and emails. Goals belong to the team; everyone's work counts toward it.
    - **Store inventory:** items and opening stock.
 
 You can bulk-load staff and store items from CSV in **Import Center** instead. Download each template, fill it in, and upload it. Team, store and supplier columns take names. Opening stock goes straight into the stock ledger.

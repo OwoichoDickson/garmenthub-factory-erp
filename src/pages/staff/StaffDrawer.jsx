@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Avatar, Button, ConfirmDialog, Drawer, Field, Input, Select, Switch, Textarea, useToast } from '../../ui'
-import { DEPARTMENTS, STATUSES, WORK_DAYS_PER_WEEK, friendlyError, isEmail, nextStaffCode, normalizePhone } from '../../lib/people'
+import { DEPARTMENTS, STATUSES, friendlyError, isEmail, nextStaffCode, normalizePhone } from '../../lib/people'
 
 const blank = (staff) => ({
   full_name: '', staff_code: nextStaffCode(staff), phone: '', email: '', team_id: '', department: '', position: '',
@@ -24,23 +24,16 @@ export default function StaffDrawer({ open, record, onClose, teams, allStaff, ca
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [confirm, setConfirm] = useState(false)
-  const [weeklyTouched, setWeeklyTouched] = useState(false)
 
   useEffect(() => {
     if (!open) return
     setErrors({})
-    setWeeklyTouched(!!record?.weekly_goal_points)
     setV(record
       ? Object.fromEntries(Object.entries({ ...blank(allStaff), ...record }).map(([k, x]) => [k, x ?? '']))
       : blank(allStaff))
   }, [open, record]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const set = (k, x) => setV((s) => {
-    const next = { ...s, [k]: x }
-    // Suggest the weekly goal from the daily goal until the user sets it themselves.
-    if (k === 'daily_goal_points' && !weeklyTouched) next.weekly_goal_points = x === '' ? '' : Number(x) * WORK_DAYS_PER_WEEK
-    return next
-  })
+  const set = (k, x) => setV((s) => ({ ...s, [k]: x }))
   const ro = !canEdit
 
   const save = async () => {
@@ -61,8 +54,6 @@ export default function StaffDrawer({ open, record, onClose, teams, allStaff, ca
       team_id: v.team_id || null,
       department: v.department || null,
       position: v.position.trim() || null,
-      daily_goal_points: Number(v.daily_goal_points) || 0,
-      weekly_goal_points: Number(v.weekly_goal_points) || 0,
       status: v.status,
       hire_date: v.hire_date || null,
       whatsapp_opt_in: !!v.whatsapp_opt_in,
@@ -96,7 +87,7 @@ export default function StaffDrawer({ open, record, onClose, teams, allStaff, ca
       <Drawer
         open={open} onClose={onClose}
         title={record ? record.full_name : 'Add staff member'}
-        subtitle={record ? [record.staff_code, team?.name].filter(Boolean).join(' · ') : 'Profile, contact details and goals'}
+        subtitle={record ? [record.staff_code, team?.name].filter(Boolean).join(' · ') : 'Profile, team and contact details'}
         footer={canEdit ? (
           <>
             {record && <Button variant="ghost" icon={Trash2} className="mr-auto text-bad hover:bg-bad-soft hover:text-bad" onClick={() => setConfirm(true)}>Remove</Button>}
@@ -172,24 +163,6 @@ export default function StaffDrawer({ open, record, onClose, teams, allStaff, ca
                 checked={!!v.email_opt_in} onChange={(x) => !ro && set('email_opt_in', x)}
                 label="Send email updates" description="Daily and weekly summaries by email."
               />
-            </div>
-          </Section>
-
-          <Section title="Goals (difficulty points)">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Daily goal" hint="Points = quantity × task difficulty (1–5).">
-                <div className="relative">
-                  <Input type="number" min="0" value={v.daily_goal_points} onChange={(e) => set('daily_goal_points', e.target.value)} disabled={ro} className="pr-11" />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-3">pts</span>
-                </div>
-              </Field>
-              <Field label="Weekly goal" hint={weeklyTouched ? ' ' : `Suggested: daily × ${WORK_DAYS_PER_WEEK} working days.`}>
-                <div className="relative">
-                  <Input type="number" min="0" value={v.weekly_goal_points}
-                    onChange={(e) => { setWeeklyTouched(true); set('weekly_goal_points', e.target.value) }} disabled={ro} className="pr-11" />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-3">pts</span>
-                </div>
-              </Field>
             </div>
           </Section>
 

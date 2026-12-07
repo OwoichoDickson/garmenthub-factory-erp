@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Gauge, Layers, ListChecks, Mail, MessageCircle, Pencil, Phone } from 'lucide-react'
 import { useQuery } from '../../hooks/useQuery'
 import { useCollection } from '../../hooks/useCollection'
 import { useAuth } from '../../auth/AuthContext'
 import { canSeeContacts, isFullAccess } from '../../auth/roles'
 import { loadCatalog, loadPeople, loadWorkLogs } from '../../api/production'
-import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Progress, Spinner, Stat, Tabs } from '../../ui'
-import { addDays, fmtDay, isoDate, pctTone, slotLabel, startOfWeek } from '../../lib/production'
+import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Spinner, Stat, Tabs } from '../../ui'
+import { addDays, fmtDay, isoDate, slotLabel, startOfWeek } from '../../lib/production'
 import { deptLabel, statusOf } from '../../lib/people'
 import { num } from '../../lib/format'
 import StaffDrawer from './StaffDrawer'
@@ -38,7 +38,6 @@ export default function StaffProfile() {
     const inPeriod = logs.filter((l) => l.work_date >= start)
     const points = inPeriod.reduce((s, l) => s + l.points, 0)
     const pieces = inPeriod.reduce((s, l) => s + l.quantity, 0)
-    const goal = period === 'today' ? p.daily_goal_points : period === 'week' ? p.weekly_goal_points : 0
     const days = new Set(inPeriod.map((l) => l.work_date)).size
 
     const byOp = {}
@@ -52,7 +51,7 @@ export default function StaffProfile() {
       const d = isoDate(addDays(new Date(), i - 13))
       return { date: d, day: fmtDay(d, { day: 'numeric', month: 'short' }), points: logs.filter((l) => l.work_date === d).reduce((s, l) => s + l.points, 0) }
     })
-    return { p, team: people.teamById[p.team_id], points, pieces, goal, pct: goal ? Math.round((points / goal) * 100) : null, days, tasks, chart, recent: inPeriod.slice(0, 15), catalog }
+    return { p, team: people.teamById[p.team_id], points, pieces, days, tasks, chart, recent: inPeriod.slice(0, 15), catalog }
   }, [q.data, period, id, today, from30])
 
   if (q.loading && !q.data) return <div className="grid place-items-center py-24"><Spinner /></div>
@@ -96,10 +95,8 @@ export default function StaffProfile() {
       <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Card className="p-4">
           <p className="text-[13px] font-medium text-ink-3">Points</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{num(m.points)}{m.goal ? <span className="text-sm font-medium text-ink-3"> / {num(m.goal)}</span> : null}</p>
-          {m.pct != null ? (
-            <><Progress value={m.pct} tone={pctTone(m.pct)} className="mt-3" /><p className="mt-1.5 text-xs text-ink-3">{m.pct}% of {period === 'today' ? 'daily' : 'weekly'} goal</p></>
-          ) : <p className="mt-2 text-xs text-ink-3">{period === 'month' ? 'No monthly goal' : 'No goal set'}</p>}
+          <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{num(m.points)}</p>
+          <p className="mt-2 text-xs text-ink-3">{team ? <>Counts toward <Link to={`/teams/${team.id}`} className="font-medium text-ink-2 hover:text-brand">{team.name}</Link>&apos;s goal</> : 'Not in a team'}</p>
         </Card>
         <Stat label="Pieces" value={num(m.pieces)} icon={Layers} />
         <Stat label="Different tasks" value={num(m.tasks.length)} hint="Moves between tasks are fine" icon={ListChecks} />
@@ -109,7 +106,7 @@ export default function StaffProfile() {
       <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
         <div className="space-y-5">
           <Card>
-            <CardHeader title="Daily points, last 14 days" subtitle={p.daily_goal_points ? `Dashed line: daily goal (${num(p.daily_goal_points)})` : undefined} />
+            <CardHeader title="Daily points, last 14 days" subtitle={team ? `Contribution to ${team.name}` : undefined} />
             <div className="h-60 px-2 py-4">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={m.chart} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
@@ -117,7 +114,6 @@ export default function StaffProfile() {
                   <XAxis dataKey="day" tickLine={false} axisLine={false} interval={1} tick={{ fill: 'rgb(var(--ink-3))', fontSize: 11 }} />
                   <YAxis tickLine={false} axisLine={false} width={44} tick={{ fill: 'rgb(var(--ink-3))', fontSize: 11 }} />
                   <Tooltip cursor={{ fill: 'rgb(var(--surface-3))' }} contentStyle={{ background: 'rgb(var(--surface))', border: '1px solid rgb(var(--line))', borderRadius: 12, color: 'rgb(var(--ink))' }} formatter={(v) => [`${num(v)} pts`, 'Points']} />
-                  {p.daily_goal_points > 0 && <ReferenceLine y={p.daily_goal_points} stroke="rgb(var(--warn))" strokeDasharray="5 4" />}
                   <Bar dataKey="points" fill="rgb(var(--brand))" radius={[5, 5, 0, 0]} maxBarSize={36} />
                 </BarChart>
               </ResponsiveContainer>

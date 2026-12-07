@@ -16,7 +16,28 @@ export const SLOTS = [
   { value: '15:00', label: '3 PM', long: 'Up to 3 PM' },
   { value: '18:00', label: '6 PM', long: 'Close of work (6 PM)' },
 ]
-export const slotLabel = (v) => SLOTS.find((s) => s.value === v)?.label || v
+/** Factory hours for recording work. Each is stored as the time it ENDS ("09:00" = 8–9 AM),
+ *  so 9 AM / 12 PM / 3 PM / 6 PM updates count everything up to that time. */
+const h12 = (h) => `${((h + 11) % 12) + 1}`
+const ap = (h) => (h < 12 ? 'AM' : 'PM')
+export const WORK_HOURS = Array.from({ length: 10 }, (_, i) => {
+  const end = 9 + i
+  const start = end - 1
+  return {
+    value: `${String(end).padStart(2, '0')}:00`,
+    label: ap(start) === ap(end) ? `${h12(start)}–${h12(end)} ${ap(end)}` : `${h12(start)} ${ap(start)}–${h12(end)} ${ap(end)}`,
+    short: `${h12(start)}–${h12(end)}`,
+  }
+})
+/** Label for a stored slot: an hour ("8–9 AM"), or an older checkpoint. */
+export const slotLabel = (v) => WORK_HOURS.find((h) => h.value === v)?.label || SLOTS.find((s) => s.value === v)?.label || v
+/** The hour just finished, or nearly finished: 10:40 → 10–11, 11:10 → 10–11. Clamped to work hours. */
+export function currentHour(now = new Date()) {
+  const end = Math.round((now.getHours() * 60 + now.getMinutes()) / 60)
+  const first = Number(WORK_HOURS[0].value.slice(0, 2))
+  const last = Number(WORK_HOURS[WORK_HOURS.length - 1].value.slice(0, 2))
+  return `${String(Math.min(last, Math.max(first, end))).padStart(2, '0')}:00`
+}
 /** The checkpoint the current time falls into: the next one at or after now (6 PM after close). */
 export function currentSlot(now = new Date()) {
   const mins = now.getHours() * 60 + now.getMinutes()

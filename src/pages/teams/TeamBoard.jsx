@@ -32,17 +32,15 @@ export default function TeamBoard() {
       x.quantity += l.quantity; x.points += l.points
       x.ops[l.operation_id] = (x.ops[l.operation_id] || 0) + l.quantity
     }
-    const goalOf = (p) => (period === 'today' ? p.daily_goal_points : p.weekly_goal_points) || 0
+    // Everything logged for this team counts, including by people who have since moved team.
+    const points = inPeriod.reduce((s, l) => s + l.points, 0)
+    const pieces = inPeriod.reduce((s, l) => s + l.quantity, 0)
+    const goal = (period === 'today' ? team.daily_goal_points : team.weekly_goal_points) || 0
     const rows = members.map((p) => {
       const x = byStaff[p.id] || { quantity: 0, points: 0, ops: {} }
       const topOp = Object.entries(x.ops).sort((a, b) => b[1] - a[1])[0]
-      const goal = goalOf(p)
-      return { p, ...x, goal, pct: goal ? Math.round((x.points / goal) * 100) : null, topOp: topOp ? catalog.operations.find((o) => o.id === topOp[0]) : null }
+      return { p, ...x, share: points ? Math.round((x.points / points) * 100) : 0, topOp: topOp ? catalog.operations.find((o) => o.id === topOp[0]) : null }
     }).sort((a, b) => b.points - a.points)
-
-    const points = rows.reduce((s, r) => s + r.points, 0)
-    const pieces = rows.reduce((s, r) => s + r.quantity, 0)
-    const goal = members.filter((p) => p.status === 'active').reduce((s, p) => s + goalOf(p), 0)
 
     // Team targets from order splits
     const orderById = Object.fromEntries(orders.orders.map((o) => [o.id, o]))
@@ -61,6 +59,7 @@ export default function TeamBoard() {
   if (!m.team) return <Card><EmptyState title="Team not found" /></Card>
 
   const pct = m.goal ? Math.round((m.points / m.goal) * 100) : 0
+  const left = Math.max(0, m.goal - m.points)
   return (
     <div className="fade-in">
       <Link to="/teams" className="mb-3 inline-flex items-center gap-1.5 text-sm text-ink-3 hover:text-ink"><ArrowLeft size={15} />All teams</Link>
@@ -78,9 +77,13 @@ export default function TeamBoard() {
       <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Card className="p-4">
           <p className="text-[13px] font-medium text-ink-3">Team points</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{num(m.points)}<span className="text-sm font-medium text-ink-3"> / {num(m.goal)}</span></p>
-          <Progress value={pct} tone={pctTone(pct)} className="mt-3" />
-          <p className="mt-1.5 text-xs text-ink-3">{pct}% of the team's {period === 'today' ? 'daily' : 'weekly'} goal</p>
+          <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{num(m.points)}{m.goal > 0 && <span className="text-sm font-medium text-ink-3"> / {num(m.goal)}</span>}</p>
+          {m.goal > 0 ? (
+            <>
+              <Progress value={pct} tone={pctTone(pct)} className="mt-3" />
+              <p className="mt-1.5 text-xs text-ink-3">{pct}% of the {period === 'today' ? 'daily' : 'weekly'} goal{left ? ` · ${num(left)} to go` : ' · reached'}</p>
+            </>
+          ) : <p className="mt-3 text-xs text-ink-3">No goal set. Set one on the Teams page.</p>}
         </Card>
         <Stat label="Pieces" value={num(m.pieces)} icon={Layers} />
         <Stat label="Members with work logged" value={`${m.logged} / ${m.rows.length}`} icon={UserCheck} tone={m.logged === m.rows.length ? 'good' : 'warn'} />
@@ -89,13 +92,13 @@ export default function TeamBoard() {
 
       <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
         <Card>
-          <CardHeader title="Members" subtitle="Each person's points against their own goal" />
+          <CardHeader title="Members" subtitle="What each person has added to the team goal" />
           {m.rows.length === 0 ? <EmptyState title="No members" text="Add people to this team from the Teams page." /> : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-line bg-surface-2 text-left text-xs text-ink-3 [&>th]:whitespace-nowrap [&>th]:px-5 [&>th]:py-2.5 [&>th]:font-medium">
-                    <th>Name</th><th className="text-right">Pieces</th><th className="text-right">Points</th><th className="w-40">Goal</th><th className="hidden lg:table-cell">Most done</th>
+                    <th>Name</th><th className="text-right">Pieces</th><th className="text-right">Points</th><th className="w-40">Share of team</th><th className="hidden lg:table-cell">Most done</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -110,9 +113,7 @@ export default function TeamBoard() {
                       <td className="px-5 py-3 text-right tabular-nums text-ink-2">{num(r.quantity)}</td>
                       <td className="px-5 py-3 text-right font-semibold tabular-nums text-ink">{num(r.points)}</td>
                       <td className="px-5 py-3">
-                        {r.pct == null ? <span className="text-xs text-ink-3">No goal set</span> : (
-                          <div className="flex items-center gap-2"><Progress value={r.pct} tone={pctTone(r.pct)} size="sm" /><span className="w-10 text-right text-xs font-medium text-ink-2">{r.pct}%</span></div>
-                        )}
+                        <div className="flex items-center gap-2"><Progress value={r.share} tone="brand" size="sm" /><span className="w-10 text-right text-xs font-medium text-ink-2">{r.share}%</span></div>
                       </td>
                       <td className="hidden px-5 py-3 text-xs text-ink-3 lg:table-cell">{r.topOp ? `${q.data.catalog.productById[r.topOp.product_id]?.name} › ${r.topOp.name}` : '—'}</td>
                     </tr>

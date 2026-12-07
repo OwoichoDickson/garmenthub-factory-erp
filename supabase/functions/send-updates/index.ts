@@ -172,7 +172,7 @@ Deno.serve(async (req) => {
 
   const totals = { sent: 0, failed: 0, skipped: 0, preview: 0 }
   const log: Record<string, unknown>[] = []
-  const opts = { slot, date, factoryName: settings.factory_name, includeTeam: settings.include_team }
+  const opts = { slot, date, factoryName: settings.factory_name }
   const fromHeader = emailFrom ? `${settings.email_from_name} <${emailFrom}>` : ''
 
   // Test: pick the person with the most points today (or the first) and send to test recipients only.

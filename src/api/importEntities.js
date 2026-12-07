@@ -37,7 +37,6 @@ const pick = (value, list, label) => {
 
 const STAFF_FIELDS = [
   f('staff_code'), f('full_name'), f('phone'), f('email'), v('team'), f('department'), f('position'),
-  f('daily_goal_points', 'number'), f('weekly_goal_points', 'number'),
   f('whatsapp_opt_in', 'boolean'), f('email_opt_in', 'boolean'), f('status'), f('hire_date', 'date'), f('notes'),
 ]
 
@@ -75,7 +74,6 @@ export const IMPORT_ENTITIES = [
           data.phone = ph.value
         }
         if (!isEmail(row.email)) return { error: `email "${row.email}" doesn't look right` }
-        for (const k of ['daily_goal_points', 'weekly_goal_points']) data[k] = Math.max(0, Math.round(row[k] || 0))
         for (const k of ['whatsapp_opt_in', 'email_opt_in']) if (data[k] == null) delete data[k]
         return { data }
       })

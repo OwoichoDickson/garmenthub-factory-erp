@@ -23,45 +23,49 @@ function progressText(points, goal) {
   return goal > 0 ? `${n(points)} / ${n(goal)} pts (${p}%)` : `${n(points)} pts`
 }
 
+// Goals belong to the team, so the encouragement is about the team's progress.
 function encouragement(d, slot) {
-  const p = pct(d.today_points, d.daily_goal)
+  const mine = Number(d.today_points) || 0
+  const goal = Number(d.team_daily_goal) || 0
+  const p = d.team_name ? pct(d.team_today_points, goal) : null
   if (isCloseOfWork(slot)) {
-    if (p == null) return Number(d.today_points) > 0 ? 'Thanks for your work today.' : 'No work was recorded for you today.'
-    if (p >= 100) return 'Daily goal reached. Well done!'
-    if (p >= 75) return 'Close to your goal today. Good effort.'
-    if (Number(d.today_points) === 0) return 'No work was recorded for you today. Speak to your supervisor if this is wrong.'
-    return "Let's aim higher tomorrow."
+    if (mine === 0) return 'No work was recorded for you today. Speak to your supervisor if this is wrong.'
+    if (p == null) return 'Thanks for your work today.'
+    if (p >= 100) return 'Your team reached its goal today. Well done!'
+    if (p >= 75) return 'Your team came close to its goal today. Good effort.'
+    return "Let's push together for the team goal tomorrow."
   }
+  if (mine === 0) return 'Nothing recorded for you yet today. Make sure your work is being logged.'
   if (p == null) return 'Keep going!'
-  if (p >= 100) return 'Goal already reached. Brilliant!'
-  if (Number(d.today_points) === 0) return 'Nothing recorded yet today. Make sure your work is being logged.'
-  return `${n(Math.max(0, d.daily_goal - d.today_points))} pts to go. Keep going!`
+  if (p >= 100) return 'Your team has reached its goal. Brilliant!'
+  return `Your team needs ${n(Math.max(0, goal - Number(d.team_today_points || 0)))} more pts today. Keep going!`
 }
 
 /**
  * @param d    one row from notification_digest()
- * @param opts { slot, date (YYYY-MM-DD), factoryName, includeTeam }
+ * @param opts { slot, date (YYYY-MM-DD), factoryName }
  * @returns { whatsapp, subject, text, html, params } — params are single-line
  *          values for a WhatsApp template (no newlines allowed there).
  */
-export function formatDigest(d, { slot, date, factoryName = 'GarmentHub', includeTeam = true }) {
+export function formatDigest(d, { slot, date, factoryName = 'GarmentHub' }) {
   const name = firstName(d.full_name)
   const when = `${isCloseOfWork(slot) ? 'end-of-day summary' : `${SLOT_LABELS[slot] || slot} update`} for ${dayLabel(date)}`
-  const today = `${progressText(d.today_points, d.daily_goal)} · ${n(d.today_pieces)} pieces`
-  const week = progressText(d.week_points, d.weekly_goal)
+  const today = `${n(d.today_points)} pts · ${n(d.today_pieces)} pieces`
+  const week = `${n(d.week_points)} pts`
   const tasks = (d.top_tasks || []).map((t) => `${t.name} ${n(t.quantity)}`).join(', ')
-  const hasTeam = includeTeam && d.team_name
+  // The team line always shows when the person has a team: the goal is the team's.
+  const hasTeam = !!d.team_name
   const team = hasTeam
-    ? `${progressText(d.team_today_points, d.team_daily_goal)}${d.team_size > 1 && d.team_rank ? ` · you're #${d.team_rank} of ${d.team_size}` : ''}`
+    ? `${progressText(d.team_today_points, d.team_daily_goal)}${Number(d.team_today_points) > 0 ? ` · your share ${pct(d.today_points, d.team_today_points)}%` : ''}`
     : ''
   const cheer = encouragement(d, slot)
 
   const lines = [
     `Hi ${name}, here is your ${when}.`,
     '',
-    `*Today:* ${today}`,
+    `*You today:* ${today}`,
     tasks ? `*Top tasks:* ${tasks}` : null,
-    `*This week:* ${week}`,
+    `*You this week:* ${week}`,
     hasTeam ? `*${d.team_name} today:* ${team}` : null,
     '',
     cheer,
@@ -71,7 +75,7 @@ export function formatDigest(d, { slot, date, factoryName = 'GarmentHub', includ
   const whatsapp = lines.join('\n').replace(/\n{3,}/g, '\n\n')
 
   const text = whatsapp.replace(/\*/g, '')
-  const subject = `${isCloseOfWork(slot) ? 'Your day' : 'Your progress'}: ${n(d.today_points)}${d.daily_goal ? ` / ${n(d.daily_goal)}` : ''} pts · ${dayLabel(date)}`
+  const subject = `${isCloseOfWork(slot) ? 'Your day' : 'Your progress'}: ${n(d.today_points)} pts · ${dayLabel(date)}`
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
   const bar = (p) => {
@@ -93,9 +97,9 @@ export function formatDigest(d, { slot, date, factoryName = 'GarmentHub', includ
         <div style="font-size:20px;font-weight:700;color:#111827;margin-top:4px">Hi ${esc(name)}, here is your ${esc(when)}</div>
       </td></tr>
       <tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-        ${block('Today', today, pct(d.today_points, d.daily_goal))}
+        ${block('You today', today, null)}
         ${tasks ? block('Top tasks today', tasks, null) : ''}
-        ${block('This week', week, pct(d.week_points, d.weekly_goal))}
+        ${block('You this week', week, null)}
         ${hasTeam ? block(`${d.team_name} today`, team, pct(d.team_today_points, d.team_daily_goal)) : ''}
       </table></td></tr>
       <tr><td style="padding:16px 24px 24px;font-size:14px;color:#374151">${esc(cheer)}</td></tr>

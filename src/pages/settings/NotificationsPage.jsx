@@ -39,7 +39,7 @@ export default function NotificationsPage() {
   const preview = useMemo(() => {
     if (!v || !digestQ.data) return []
     return digestQ.data.map((d) => ({
-      d, msg: formatDigest(d, { slot, date, factoryName: v.factory_name, includeTeam: v.include_team }),
+      d, msg: formatDigest(d, { slot, date, factoryName: v.factory_name }),
       wa: skipReason(d, 'whatsapp', v), em: skipReason(d, 'email', v),
     }))
   }, [v, digestQ.data, slot, date])
@@ -106,7 +106,6 @@ export default function NotificationsPage() {
             <div className="space-y-3">
               <Switch checked={v.send_whatsapp} onChange={(c) => set('send_whatsapp', c)} label="WhatsApp" description="To staff who have agreed to WhatsApp updates" />
               <Switch checked={v.send_email} onChange={(c) => set('send_email', c)} label="Email" description="To staff with an email address" />
-              <Switch checked={v.include_team} onChange={(c) => set('include_team', c)} label="Include team progress" description="Team points and the person's place in the team" />
             </div>
           </Card>
 

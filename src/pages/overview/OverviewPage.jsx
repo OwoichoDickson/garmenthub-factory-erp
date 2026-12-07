@@ -33,7 +33,7 @@ export default function OverviewPage() {
     const byStaff = Object.fromEntries(todayRows.map((r) => [r.staff_id, r]))
     const pointsToday = todayRows.reduce((s, r) => s + r.points, 0)
     const piecesToday = todayRows.reduce((s, r) => s + r.quantity, 0)
-    const goalToday = active.reduce((s, p) => s + (p.daily_goal_points || 0), 0)
+    const goalToday = people.teams.filter((t) => t.active).reduce((s, t) => s + (t.daily_goal_points || 0), 0)
 
     const orders = data.orders.filter(isOpenOrder).map((o) => summarizeOrder(o, data, catalog))
     const atRisk = orders.filter((s) => ['risk', 'behind', 'overdue'].includes(s.health.key))
@@ -47,13 +47,14 @@ export default function OverviewPage() {
     const teams = people.teams.filter((t) => t.active).map((t) => {
       const members = active.filter((p) => p.team_id === t.id)
       const points = members.reduce((s, p) => s + (byStaff[p.id]?.points || 0), 0)
-      const goal = members.reduce((s, p) => s + (p.daily_goal_points || 0), 0)
+      const goal = t.daily_goal_points || 0
       return { team: t, members: members.length, points, goal, pct: goal ? Math.round((points / goal) * 100) : 0 }
-    }).filter((t) => t.members > 0).sort((a, b) => b.points - a.points)
+    }).filter((t) => t.members > 0).sort((a, b) => b.pct - a.pct || b.points - a.points)
 
-    const people_ = active.map((p) => ({ p, points: byStaff[p.id]?.points || 0, pct: p.daily_goal_points ? Math.round(((byStaff[p.id]?.points || 0) / p.daily_goal_points) * 100) : null }))
+    const people_ = active.map((p) => ({ p, points: byStaff[p.id]?.points || 0 }))
     const top = people_.filter((x) => x.points > 0).sort((a, b) => b.points - a.points).slice(0, 5)
-    const behind = people_.filter((x) => x.pct != null && x.pct < 50).sort((a, b) => a.pct - b.pct).slice(0, 5)
+    // Active people with nothing recorded yet today (so the recorder can catch them).
+    const behind = people_.filter((x) => x.points === 0)
 
     const chart = Array.from({ length: 7 }, (_, i) => {
       const d = isoDate(addDays(new Date(), i - 6))
@@ -86,12 +87,12 @@ export default function OverviewPage() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-[13px] font-medium text-ink-3">Factory points today</p>
-              <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{num(m.pointsToday)}<span className="text-sm font-medium text-ink-3"> / {num(m.goalToday)}</span></p>
+              <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{num(m.pointsToday)}{m.goalToday > 0 && <span className="text-sm font-medium text-ink-3"> / {num(m.goalToday)}</span>}</p>
             </div>
             <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand-soft text-brand"><Gauge size={19} /></div>
           </div>
           <Progress value={goalPct} tone={pctTone(goalPct)} className="mt-3" />
-          <p className="mt-1.5 text-xs text-ink-3">{goalPct}% of combined daily goal</p>
+          <p className="mt-1.5 text-xs text-ink-3">{m.goalToday ? `${goalPct}% of all team goals` : 'No team goals set yet'}</p>
         </Card>
         <Stat label="Pieces today" value={num(m.piecesToday)} hint="All tasks, all teams" icon={Layers} />
         <Stat label="Staff logged today" value={`${num(m.logged)} / ${num(m.active.length)}`} hint="Active staff with work recorded" icon={UserCheck} tone={m.logged ? 'good' : 'warn'} />
@@ -149,7 +150,7 @@ export default function OverviewPage() {
 
         {/* Teams today */}
         <Card>
-          <CardHeader title="Teams today" subtitle="Points against combined daily goal" actions={<Link to="/teams" className="text-sm font-medium text-brand hover:underline">Teams</Link>} />
+          <CardHeader title="Teams today" subtitle="Points against each team's daily goal" actions={<Link to="/teams" className="text-sm font-medium text-brand hover:underline">Teams</Link>} />
           {m.teams.length === 0 ? <EmptyState title="No teams with members" /> : (
             <ul className="divide-y divide-line">
               {m.teams.map((t) => (
@@ -157,7 +158,7 @@ export default function OverviewPage() {
                   <Link to={`/teams/${t.team.id}`} className="block px-5 py-3 transition hover:bg-surface-2">
                     <div className="flex items-center justify-between gap-2 text-sm">
                       <span className="flex items-center gap-2 font-medium text-ink"><span className="h-2.5 w-2.5 rounded-full" style={{ background: t.team.color }} />{t.team.name}</span>
-                      <span className="tabular-nums text-ink-2"><span className="font-semibold text-ink">{num(t.points)}</span> / {num(t.goal)}</span>
+                      <span className="tabular-nums text-ink-2"><span className="font-semibold text-ink">{num(t.points)}</span>{t.goal ? ` / ${num(t.goal)}` : ' pts'}</span>
                     </div>
                     <Progress value={t.pct} tone={pctTone(t.pct)} size="sm" className="mt-1.5" />
                   </Link>
@@ -178,7 +179,6 @@ export default function OverviewPage() {
                   <Avatar name={x.p.full_name} color={m.teamById[x.p.team_id]?.color} size={30} />
                   <Link to={`/staff/${x.p.id}`} className="min-w-0 flex-1 truncate text-sm font-medium text-ink hover:text-brand">{x.p.full_name}</Link>
                   <span className="text-sm font-semibold text-ink">{num(x.points)}</span>
-                  {x.pct != null && <Badge tone={pctTone(x.pct)}>{x.pct}%</Badge>}
                 </li>
               ))}
             </ul>
@@ -187,15 +187,14 @@ export default function OverviewPage() {
 
         {/* Needs attention */}
         <Card>
-          <CardHeader title="Below half their goal" subtitle="So far today" />
-          {m.behind.length === 0 ? <EmptyState icon={UserCheck} title="Everyone is past halfway" /> : (
-            <ul className="divide-y divide-line">
+          <CardHeader title="Nothing recorded yet" subtitle={m.behind.length ? `${num(m.behind.length)} active ${m.behind.length === 1 ? 'person' : 'people'} with no work logged today` : 'Today'} />
+          {m.behind.length === 0 ? <EmptyState icon={UserCheck} title="Everyone has work recorded today" /> : (
+            <ul className="max-h-[320px] divide-y divide-line overflow-y-auto">
               {m.behind.map((x) => (
                 <li key={x.p.id} className="flex items-center gap-3 px-5 py-2.5">
                   <Avatar name={x.p.full_name} color={m.teamById[x.p.team_id]?.color} size={30} />
                   <Link to={`/staff/${x.p.id}`} className="min-w-0 flex-1 truncate text-sm font-medium text-ink hover:text-brand">{x.p.full_name}</Link>
-                  <span className="text-xs text-ink-3">{num(x.points)} / {num(x.p.daily_goal_points)}</span>
-                  <Badge tone="bad">{x.pct}%</Badge>
+                  <span className="text-xs text-ink-3">{m.teamById[x.p.team_id]?.name || 'No team'}</span>
                 </li>
               ))}
             </ul>

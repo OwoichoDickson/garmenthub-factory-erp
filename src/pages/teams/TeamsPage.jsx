@@ -9,7 +9,7 @@ import {
   Avatar, Badge, Button, Card, ConfirmDialog, Drawer, EmptyState, Field, IconButton, Input, PageHeader,
   Select, Spinner, Textarea, cx, useToast,
 } from '../../ui'
-import { friendlyError } from '../../lib/people'
+import { WORK_DAYS_PER_WEEK, friendlyError } from '../../lib/people'
 import { num } from '../../lib/format'
 
 const COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#14b8a6', '#f97316', '#ec4899', '#84cc16', '#06b6d4', '#a855f7']
@@ -45,7 +45,7 @@ export default function TeamsPage() {
     <div className="fade-in">
       <PageHeader
         title="Teams"
-        subtitle="Each team's members and combined goal. Every member's work counts toward the team's target."
+        subtitle="Each team has one goal. Everyone on the team does whatever tasks are needed, and all their points count toward it."
         actions={canEdit && <Button icon={Plus} onClick={() => setOpen('new')}>New team</Button>}
       />
 
@@ -68,7 +68,6 @@ export default function TeamsPage() {
           {teams.rows.map((t) => {
             const members = membersOf(t.id)
             const lead = staff.rows.find((s) => s.id === t.lead_id)
-            const goal = members.reduce((sum, m) => sum + (m.daily_goal_points || 0), 0)
             return (
               <div key={t.id} className="relative">
               <Link to={`/teams/${t.id}`} className="block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">
@@ -89,7 +88,7 @@ export default function TeamsPage() {
                   {t.description && <p className="mt-3 line-clamp-2 text-sm text-ink-2">{t.description}</p>}
                   <div className="mt-4 flex items-center justify-between gap-3">
                     {members.length ? <AvatarStack people={members} color={t.color} /> : <span className="text-sm text-ink-3">No members yet</span>}
-                    <span className="flex items-center gap-1 text-xs font-medium text-ink-2"><Target size={13} />{num(goal)} pts/day</span>
+                    <span className="flex items-center gap-1 text-xs font-medium text-ink-2"><Target size={13} />{t.daily_goal_points ? `${num(t.daily_goal_points)} pts/day` : 'No goal set'}</span>
                   </div>
                   <div className="mt-4 flex items-center gap-1.5 border-t border-line pt-3 text-xs text-ink-3">
                     <Crown size={13} className={lead ? 'text-warn' : ''} />
@@ -114,7 +113,8 @@ export default function TeamsPage() {
 
 function TeamDrawer({ open, record, onClose, teams, staff, canEdit }) {
   const toast = useToast()
-  const [v, setV] = useState({ name: '', color: COLORS[0], description: '', lead_id: '', active: true })
+  const [v, setV] = useState({ name: '', color: COLORS[0], description: '', lead_id: '', active: true, daily: '', weekly: '' })
+  const [weeklyTouched, setWeeklyTouched] = useState(false)
   const [saving, setSaving] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [adding, setAdding] = useState('')
@@ -124,8 +124,9 @@ function TeamDrawer({ open, record, onClose, teams, staff, canEdit }) {
     if (!open) return
     setAdding('')
     setV(record
-      ? { name: record.name, color: record.color, description: record.description || '', lead_id: record.lead_id || '', active: record.active }
-      : { name: `Team ${String.fromCharCode(65 + teams.rows.length)}`, color: COLORS[teams.rows.length % COLORS.length], description: '', lead_id: '', active: true })
+      ? { name: record.name, color: record.color, description: record.description || '', lead_id: record.lead_id || '', active: record.active, daily: record.daily_goal_points || '', weekly: record.weekly_goal_points || '' }
+      : { name: `Team ${String.fromCharCode(65 + teams.rows.length)}`, color: COLORS[teams.rows.length % COLORS.length], description: '', lead_id: '', active: true, daily: '', weekly: '' })
+    setWeeklyTouched(!!record?.weekly_goal_points && record.weekly_goal_points !== record.daily_goal_points * WORK_DAYS_PER_WEEK)
   }, [open, record]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const members = useMemo(() => (record ? staff.rows.filter((s) => s.team_id === record.id) : []), [staff.rows, record])
@@ -135,7 +136,10 @@ function TeamDrawer({ open, record, onClose, teams, staff, canEdit }) {
     if (!v.name.trim()) return toast('Enter a team name.', 'bad')
     setSaving(true)
     try {
-      const payload = { name: v.name.trim(), color: v.color, description: v.description.trim() || null, lead_id: v.lead_id || null, active: v.active }
+      const payload = {
+        name: v.name.trim(), color: v.color, description: v.description.trim() || null, lead_id: v.lead_id || null, active: v.active,
+        daily_goal_points: Number(v.daily) || 0, weekly_goal_points: Number(v.weekly) || 0,
+      }
       if (record) await teams.update(record.id, payload)
       else await teams.create({ ...payload, sort_order: teams.rows.length + 1 })
       toast(record ? 'Team saved' : `${payload.name} created`)
@@ -162,14 +166,13 @@ function TeamDrawer({ open, record, onClose, teams, staff, canEdit }) {
     } catch (e) { toast(friendlyError(e), 'bad') } finally { setSaving(false) }
   }
 
-  const goal = members.filter((m) => m.status === 'active').reduce((s, m) => s + (m.daily_goal_points || 0), 0)
 
   return (
     <>
       <Drawer
         open={open} onClose={onClose}
         title={record ? record.name : 'New team'}
-        subtitle={record ? `${members.length} members · ${num(goal)} pts/day combined goal` : 'Name, colour and team lead'}
+        subtitle={record ? `${members.length} members · ${record.daily_goal_points ? `${num(record.daily_goal_points)} pts/day goal` : 'no goal set'}` : 'Name, colour, goal and team lead'}
         footer={canEdit ? (
           <>
             {record && <Button variant="ghost" icon={Trash2} className="mr-auto text-bad hover:bg-bad-soft hover:text-bad" onClick={() => setConfirm(true)}>Delete</Button>}
@@ -199,6 +202,20 @@ function TeamDrawer({ open, record, onClose, teams, staff, canEdit }) {
                 ))}
               </div>
             </div>
+            <Field label="Daily goal" hint="Points the whole team should make in a day. Harder tasks earn more points.">
+              <div className="relative">
+                <Input type="number" min="0" value={v.daily} disabled={ro} className="pr-11"
+                  onChange={(e) => { const x = e.target.value; setV((s) => ({ ...s, daily: x, weekly: weeklyTouched ? s.weekly : (x === '' ? '' : Number(x) * WORK_DAYS_PER_WEEK) })) }} />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-3">pts</span>
+              </div>
+            </Field>
+            <Field label="Weekly goal" hint={`Fills in as daily × ${WORK_DAYS_PER_WEEK} work days. Change it if needed.`}>
+              <div className="relative">
+                <Input type="number" min="0" value={v.weekly} disabled={ro} className="pr-11"
+                  onChange={(e) => { setWeeklyTouched(true); setV({ ...v, weekly: e.target.value }) }} />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-3">pts</span>
+              </div>
+            </Field>
             <Field label="Description" className="sm:col-span-2">
               <Textarea value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} placeholder="What this team usually works on" disabled={ro} />
             </Field>
@@ -241,7 +258,7 @@ function TeamDrawer({ open, record, onClose, teams, staff, canEdit }) {
                         <p className="flex items-center gap-1.5 truncate text-sm font-medium text-ink">
                           {m.full_name}{v.lead_id === m.id && <Crown size={13} className="text-warn" aria-label="Team lead" />}
                         </p>
-                        <p className="text-xs text-ink-3">{m.position || '—'} · {m.daily_goal_points ? `${num(m.daily_goal_points)} pts/day` : 'no goal set'}{m.status !== 'active' ? ` · ${m.status.replace('_', ' ')}` : ''}</p>
+                        <p className="text-xs text-ink-3">{m.position || '—'}{m.status !== 'active' ? ` · ${m.status.replace('_', ' ')}` : ''}</p>
                       </div>
                       {canEdit && <IconButton icon={UserMinus} label={`Remove ${m.full_name} from team`} onClick={() => moveStaff(m, null)} size={16} />}
                     </li>
