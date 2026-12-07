@@ -29,34 +29,22 @@ Auth, RLS).
 
 ## Setup
 
-### 1. Create the Supabase project
-Go to [supabase.com](https://supabase.com) → **New project**.
+### Local development
+Needs Docker and the [Supabase CLI](https://supabase.com/docs/guides/cli).
 
-### 2. Run the schema
-In the dashboard: **SQL Editor → New query**, paste the contents of
-[`supabase/schema.sql`](supabase/schema.sql), and **Run**.
-Optionally run [`supabase/seed.sql`](supabase/seed.sql) for sample data.
-
-### 3. Configure environment
-```bash
-cp .env.example .env
-```
-Fill in from **Project Settings → API**:
-```
-VITE_SUPABASE_URL=https://YOUR-REF.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR-ANON-KEY
-```
-
-### 4. Run
 ```bash
 npm install
+supabase start                # local database on ports 553xx
+supabase db reset             # applies supabase/migrations
+psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -f supabase/seeds/dev.sql -f supabase/seeds/dev_store.sql   # optional demo data
+cp .env.example .env.local    # fill in the local API URL and anon key from `supabase status`
 npm run dev
 ```
 
-### 5. First user
-Open the app → **Create account**. The **first account created automatically
-becomes the Administrator**. From the Users & Roles page you can then assign
-roles to everyone else.
+The first account you create becomes the Administrator.
+
+### Going live
+See **[docs/deploy.md](docs/deploy.md)**. It covers the new Supabase project, Netlify, sign-in settings, moving old records across, and the launch checklist. WhatsApp and email updates are covered in [docs/notifications.md](docs/notifications.md).
 
 ## Notes
 
@@ -70,4 +58,4 @@ roles to everyone else.
   can disable it under **Authentication → Providers → Email**.
 
 ## Stack
-React 18 · Vite 5 · Tailwind 3 · Supabase JS v2 · React Router 6 · Recharts · jsPDF
+React 18 · Vite 8 · Tailwind 3 · Supabase JS v2 · React Router 7 · Recharts · jsPDF

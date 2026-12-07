@@ -1,43 +1,33 @@
-import { TrendingUp, TrendingDown } from 'lucide-react'
+import { TrendingDown, TrendingUp } from 'lucide-react'
+import { Card, cx } from '../ui'
 
+// Older pages pass colour names; map them onto the design tokens.
 const THEMES = {
-  blue: 'from-blue-500/20 to-blue-500/5 text-blue-300 ring-blue-500/20',
-  green: 'from-emerald-500/20 to-emerald-500/5 text-emerald-300 ring-emerald-500/20',
-  amber: 'from-amber-500/20 to-amber-500/5 text-amber-300 ring-amber-500/20',
-  red: 'from-red-500/20 to-red-500/5 text-red-300 ring-red-500/20',
-  violet: 'from-violet-500/20 to-violet-500/5 text-violet-300 ring-violet-500/20',
-  slate: 'from-slate-500/20 to-slate-500/5 text-slate-300 ring-slate-500/20',
+  blue: 'bg-brand-soft text-brand',
+  violet: 'bg-brand-soft text-brand',
+  green: 'bg-good-soft text-good',
+  amber: 'bg-warn-soft text-warn',
+  red: 'bg-bad-soft text-bad',
+  slate: 'bg-surface-3 text-ink-2',
 }
 
 export default function KPICard({ label, value, icon: Icon, theme = 'blue', trend, hint }) {
-  const t = THEMES[theme] || THEMES.blue
   return (
-    <div className="glass-card p-4 sm:p-5 fade-in">
-      <div className="flex items-start justify-between">
+    <Card className="p-4">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</p>
-          <p className="mt-2 text-2xl font-bold text-slate-100 truncate">{value}</p>
-          {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+          <p className="text-[13px] font-medium text-ink-3">{label}</p>
+          <p className="mt-1 truncate text-2xl font-bold tracking-tight text-ink">{value}</p>
+          {hint && <p className="mt-0.5 text-xs text-ink-3">{hint}</p>}
         </div>
-        {Icon && (
-          <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br ring-1 ${t}`}>
-            <Icon size={20} />
-          </div>
-        )}
+        {Icon && <span className={cx('grid h-9 w-9 shrink-0 place-items-center rounded-xl', THEMES[theme] || THEMES.blue)}><Icon size={18} /></span>}
       </div>
       {trend != null && (
-        <div className="mt-3 flex items-center gap-1 text-xs">
-          {trend >= 0 ? (
-            <TrendingUp size={14} className="text-emerald-400" />
-          ) : (
-            <TrendingDown size={14} className="text-red-400" />
-          )}
-          <span className={trend >= 0 ? 'text-emerald-400' : 'text-red-400'}>
-            {trend >= 0 ? '+' : ''}{trend}%
-          </span>
-          <span className="text-slate-500">vs last period</span>
+        <div className={cx('mt-2 flex items-center gap-1 text-xs', trend >= 0 ? 'text-good' : 'text-bad')}>
+          {trend >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+          {trend >= 0 ? '+' : ''}{trend}% <span className="text-ink-3">vs last period</span>
         </div>
       )}
-    </div>
+    </Card>
   )
 }

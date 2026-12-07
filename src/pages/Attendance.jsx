@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarCheck, Check, Search, UserCheck, UserX, Clock, Plane } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
@@ -5,6 +6,7 @@ import DataTable from '../components/DataTable'
 import Pagination from '../components/Pagination'
 import KPICard from '../components/KPICard'
 import { useCollection } from '../hooks/useCollection'
+import { useStaffAsWorkers } from '../hooks/useStaffAsWorkers'
 import { opts } from '../api/schema'
 import { durationBetween, titleCase, currentShift, yearsRange } from '../lib/format'
 
@@ -38,7 +40,7 @@ function WorkerPicker({ workers, markedNames, value, onPick }) {
     <div className="relative" ref={ref}>
       <label className="label">Worker</label>
       <div className="relative">
-        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
         <input
           className="input pl-9"
           placeholder="Search worker…"
@@ -48,18 +50,18 @@ function WorkerPicker({ workers, markedNames, value, onPick }) {
         />
       </div>
       {open && (
-        <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-slate-700 bg-panel shadow-glass">
-          {matches.length === 0 && <p className="px-3 py-2 text-xs text-slate-500">No workers</p>}
+        <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-line bg-surface shadow-card">
+          {matches.length === 0 && <p className="px-3 py-2 text-xs text-ink-3">No workers</p>}
           {matches.map((w) => {
             const marked = markedNames.has(w.name)
             return (
               <button
                 key={w.id}
                 onClick={() => { onPick(w); setOpen(false); setQ('') }}
-                className="flex w-full items-center justify-between px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
+                className="flex w-full items-center justify-between px-3 py-2 text-sm text-ink hover:bg-surface-3"
               >
-                <span>{w.name} <span className="text-xs text-slate-500">· {w.department}</span></span>
-                {marked && <span className="flex items-center gap-1 text-xs text-emerald-400"><Check size={13} /> marked</span>}
+                <span>{w.name} <span className="text-xs text-ink-3">· {w.department}</span></span>
+                {marked && <span className="flex items-center gap-1 text-xs text-good"><Check size={13} /> marked</span>}
               </button>
             )
           })}
@@ -70,7 +72,7 @@ function WorkerPicker({ workers, markedNames, value, onPick }) {
 }
 
 export default function Attendance() {
-  const workersCol = useCollection('workers')
+  const workersCol = useStaffAsWorkers()
   const { rows, loading, create, update, remove } = useCollection('attendance')
 
   const [date, setDate] = useState(today())
@@ -163,23 +165,23 @@ export default function Attendance() {
         {/* Guidance — the marking form (and its button) only shows after a worker is picked */}
         {!form && (
           activeWorkers.length === 0 ? (
-            <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
-              No workers yet. Add workers on the <span className="font-medium">Workers</span> page first — attendance is marked per worker.
+            <p className="mt-4 rounded-lg border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn">
+              No staff yet. Add people on the <Link to="/staff" className="font-medium underline">Staff</Link> page first; attendance is marked per person.
             </p>
           ) : (
-            <p className="mt-4 text-sm text-slate-500">
+            <p className="mt-4 text-sm text-ink-3">
               Search and select a worker above to mark attendance.
             </p>
           )
         )}
 
         {form && (
-          <div className="mt-5 border-t border-slate-700/60 pt-5">
+          <div className="mt-5 border-t border-line pt-5">
             <div className="mb-4 flex items-center gap-2 text-sm">
-              <span className="font-semibold text-slate-100">{form.worker.name}</span>
+              <span className="font-semibold text-ink">{form.worker.name}</span>
               {form.record
-                ? <span className="chip bg-amber-500/15 text-amber-300">Edit mode — already marked</span>
-                : <span className="chip bg-emerald-500/15 text-emerald-300">New entry</span>}
+                ? <span className="chip bg-warn-soft text-warn">Edit mode — already marked</span>
+                : <span className="chip bg-good-soft text-good">New entry</span>}
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <div>
@@ -204,14 +206,14 @@ export default function Attendance() {
               </div>
               <div>
                 <label className="label">Hours (auto)</label>
-                <div className="input flex items-center justify-between !bg-slate-900/40">
+                <div className="input flex items-center justify-between !bg-surface-2">
                   <span>{dur.hours || 0}h</span>
-                  {overtime > 0 && <span className="text-xs text-amber-300">+{overtime} OT</span>}
+                  {overtime > 0 && <span className="text-xs text-warn">+{overtime} OT</span>}
                 </div>
               </div>
             </div>
             {error && (
-              <p className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300 ring-1 ring-red-500/30">{error}</p>
+              <p className="mt-4 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad ring-1 ring-bad/30">{error}</p>
             )}
             <div className="mt-4 flex justify-end gap-2">
               <button className="btn-ghost" onClick={() => { setForm(null); setError('') }}>Cancel</button>
@@ -225,7 +227,7 @@ export default function Attendance() {
 
       {/* History */}
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-slate-300">Attendance records</h2>
+        <h2 className="text-sm font-semibold text-ink-2">Attendance records</h2>
         <select className="input w-auto" value={year} onChange={(e) => { setYear(e.target.value); setPage(1) }}>
           <option value="all">All years</option>
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
@@ -243,7 +245,7 @@ export default function Attendance() {
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <div className="absolute inset-0 bg-black/60" onClick={() => setDeleting(null)} />
           <div className="glass-card relative z-10 max-w-sm p-6">
-            <p className="text-sm text-slate-300">Delete attendance for {deleting.worker_name} on {deleting.date}?</p>
+            <p className="text-sm text-ink-2">Delete attendance for {deleting.worker_name} on {deleting.date}?</p>
             <div className="mt-4 flex justify-end gap-2">
               <button className="btn-ghost" onClick={() => setDeleting(null)}>Cancel</button>
               <button className="btn-danger" onClick={async () => { await remove(deleting.id); setDeleting(null) }}>Delete</button>

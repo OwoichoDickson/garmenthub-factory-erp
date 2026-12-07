@@ -10,6 +10,7 @@ import PageHeader from '../components/PageHeader'
 import KPICard from '../components/KPICard'
 import { ChartCard, ChartTip } from '../components/ChartCard'
 import { useCollection } from '../hooks/useCollection'
+import { useStaffAsWorkers } from '../hooks/useStaffAsWorkers'
 import { useAuth } from '../auth/AuthContext'
 import { currentShift, SHIFTS, titleCase, fmtDate } from '../lib/format'
 import { dailyTotals, inYear } from '../lib/dailyProd'
@@ -18,7 +19,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 
 export default function Dashboard() {
   const { profile } = useAuth()
-  const workers = useCollection('workers')
+  const workers = useStaffAsWorkers()
   const attendance = useCollection('attendance')
   const orders = useCollection('production_orders')
   const materials = useCollection('raw_materials')
@@ -87,7 +88,7 @@ export default function Dashboard() {
       </div>
 
       {/* Uniform & badge production (daily, current period) */}
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">Uniform &amp; Badge Production — this period</h2>
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-3">Uniform &amp; Badge Production — this period</h2>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KPICard label="Outstanding for Pickup" value={dm.outstanding} icon={PackageCheck} theme="green" hint={`${dm.ready} ready − ${dm.carriedOut} out`} />
         <KPICard label="Carried Out" value={dm.carriedOut} icon={Truck} theme="blue" hint="collected / dispatched" />
@@ -99,11 +100,11 @@ export default function Dashboard() {
         <ChartCard title="Attendance Trend" subtitle="Present workers — last 7 days">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={trend}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-              <XAxis dataKey="day" stroke="#64748b" fontSize={12} tickLine={false} />
-              <YAxis stroke="#64748b" fontSize={12} tickLine={false} allowDecimals={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
+              <XAxis dataKey="day" stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} />
+              <YAxis stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} allowDecimals={false} />
               <Tooltip content={<ChartTip />} />
-              <Line type="monotone" dataKey="present" stroke="#3b82f6" strokeWidth={2.5} dot={{ r: 3, fill: '#3b82f6' }} />
+              <Line type="monotone" dataKey="present" stroke="rgb(var(--brand))" strokeWidth={2.5} dot={{ r: 3, fill: 'rgb(var(--brand))' }} />
             </LineChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -111,28 +112,28 @@ export default function Dashboard() {
         <ChartCard title="Production Output" subtitle="Units produced by department">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={byDept}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-              <XAxis dataKey="dept" stroke="#64748b" fontSize={12} tickLine={false} />
-              <YAxis stroke="#64748b" fontSize={12} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
+              <XAxis dataKey="dept" stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} />
+              <YAxis stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} />
               <Tooltip content={<ChartTip />} cursor={{ fill: 'rgba(59,130,246,0.08)' }} />
-              <Bar dataKey="output" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="output" fill="rgb(var(--brand))" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
       </div>
 
       <div className="glass-card p-5">
-        <p className="mb-4 text-sm font-semibold text-slate-200">Recent Activity</p>
+        <p className="mb-4 text-sm font-semibold text-ink">Recent Activity</p>
         {activity.length === 0 ? (
-          <p className="text-sm text-slate-500">No recent activity.</p>
+          <p className="text-sm text-ink-3">No recent activity.</p>
         ) : (
           <ul className="space-y-3">
             {activity.map((a, i) => (
               <li key={i} className="flex items-center gap-3">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-accent" />
-                <span className="flex-1 text-sm text-slate-300">{a.text}</span>
-                <span className="chip bg-slate-800/70 text-slate-400">{a.tag}</span>
-                <span className="hidden text-xs text-slate-600 sm:block">{fmtDate(a.t)}</span>
+                <span className="h-2 w-2 shrink-0 rounded-full bg-brand" />
+                <span className="flex-1 text-sm text-ink-2">{a.text}</span>
+                <span className="chip bg-surface-3 text-ink-3">{a.tag}</span>
+                <span className="hidden text-xs text-ink-3 sm:block">{fmtDate(a.t)}</span>
               </li>
             ))}
           </ul>

@@ -6,7 +6,6 @@ import Modal from '../components/Modal'
 import { useCollection } from '../hooks/useCollection'
 import { opts } from '../api/schema'
 import { titleCase, num, yearsRange } from '../lib/format'
-import { exportWeeklyPDF } from '../lib/weeklyPdf'
 
 const DEPTS = opts.weeklyDept
 const FIELDS = [
@@ -33,10 +32,10 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const fmt = (d) => d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })
 
 function effTone(pct) {
-  if (pct >= 100) return 'text-emerald-300'
-  if (pct >= 75) return 'text-blue-300'
-  if (pct >= 50) return 'text-amber-300'
-  return 'text-red-300'
+  if (pct >= 100) return 'text-good'
+  if (pct >= 75) return 'text-brand'
+  if (pct >= 50) return 'text-warn'
+  return 'text-bad'
 }
 
 export default function WeeklyTracker() {
@@ -95,7 +94,7 @@ export default function WeeklyTracker() {
         title="Weekly Tracker" icon={CalendarRange} subtitle="Production output by department, week by week"
         actions={
           <>
-            <button className="btn-ghost" onClick={() => exportWeeklyPDF(rows, year)}>
+            <button className="btn-ghost" onClick={async () => (await import('../lib/weeklyPdf')).exportWeeklyPDF(rows, year)}>
               <FileDown size={16} /> Export PDF
             </button>
             <button className="btn-primary" onClick={() => { setEditing(null); setModal(true) }}>
@@ -110,8 +109,8 @@ export default function WeeklyTracker() {
         <div className="flex items-center gap-2">
           <button className="btn-ghost px-2.5 py-1.5" onClick={() => setAnchor(addDays(anchor, -7))}><ChevronLeft size={16} /></button>
           <div className="px-2 text-center">
-            <p className="text-sm font-semibold text-slate-100">{fmt(weekStart)} – {fmt(weekEnd)}</p>
-            <p className="text-[11px] text-slate-500">{weekStart.getFullYear()}</p>
+            <p className="text-sm font-semibold text-ink">{fmt(weekStart)} – {fmt(weekEnd)}</p>
+            <p className="text-[11px] text-ink-3">{weekStart.getFullYear()}</p>
           </div>
           <button className="btn-ghost px-2.5 py-1.5" onClick={() => setAnchor(addDays(anchor, 7))}><ChevronRight size={16} /></button>
         </div>
@@ -127,7 +126,7 @@ export default function WeeklyTracker() {
             key={d}
             onClick={() => setDept(d)}
             className={`chip px-3 py-1.5 transition ${
-              dept === d ? 'bg-accent text-white' : 'bg-slate-800/60 text-slate-300 hover:bg-slate-700'
+              dept === d ? 'bg-brand text-white' : 'bg-surface-3 text-ink-2 hover:bg-surface-3'
             }`}
           >
             {titleCase(d)}
@@ -140,36 +139,36 @@ export default function WeeklyTracker() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-700/60 text-left text-xs uppercase tracking-wide text-slate-400">
+              <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-3">
                 {['Date', 'Team/Worker', 'Product', 'Style', 'Target', 'Day', 'Night', 'Total', 'Efficiency', ''].map((h) => (
                   <th key={h} className="whitespace-nowrap px-4 py-3 font-medium">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-line">
               {loading ? (
-                <tr><td colSpan={10} className="px-4 py-10 text-center text-slate-500">Loading…</td></tr>
+                <tr><td colSpan={10} className="px-4 py-10 text-center text-ink-3">Loading…</td></tr>
               ) : weekEntries.length === 0 ? (
-                <tr><td colSpan={10} className="px-4 py-10 text-center text-slate-500">No {titleCase(dept)} entries this week.</td></tr>
+                <tr><td colSpan={10} className="px-4 py-10 text-center text-ink-3">No {titleCase(dept)} entries this week.</td></tr>
               ) : (
                 weekEntries.map((e, i) => {
                   const total = Number(e.day_output || 0) + Number(e.night_output || 0)
                   const pct = e.target_per_day ? Math.round((total / Number(e.target_per_day)) * 100) : 0
                   return (
-                    <tr key={e.id} className={`hover:bg-slate-800/40 ${i % 2 ? 'bg-slate-900/30' : ''}`}>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-300">{new Date(e.date).toLocaleDateString('en-NG', { day: '2-digit', month: 'short' })}</td>
-                      <td className="px-4 py-3 text-slate-200">{e.team_or_worker_name || '—'}</td>
-                      <td className="px-4 py-3 text-slate-300">{titleCase(e.product_type || '—')}</td>
-                      <td className="px-4 py-3 text-slate-400">{e.style_description || '—'}</td>
-                      <td className="px-4 py-3 text-slate-300">{num(e.target_per_day)}</td>
-                      <td className="px-4 py-3 text-slate-300">{num(e.day_output)}</td>
-                      <td className="px-4 py-3 text-slate-300">{num(e.night_output)}</td>
-                      <td className="px-4 py-3 font-medium text-slate-100">{num(total)}</td>
+                    <tr key={e.id} className={`hover:bg-surface-2 ${i % 2 ? 'bg-surface-2' : ''}`}>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink-2">{new Date(e.date).toLocaleDateString('en-NG', { day: '2-digit', month: 'short' })}</td>
+                      <td className="px-4 py-3 text-ink">{e.team_or_worker_name || '—'}</td>
+                      <td className="px-4 py-3 text-ink-2">{titleCase(e.product_type || '—')}</td>
+                      <td className="px-4 py-3 text-ink-3">{e.style_description || '—'}</td>
+                      <td className="px-4 py-3 text-ink-2">{num(e.target_per_day)}</td>
+                      <td className="px-4 py-3 text-ink-2">{num(e.day_output)}</td>
+                      <td className="px-4 py-3 text-ink-2">{num(e.night_output)}</td>
+                      <td className="px-4 py-3 font-medium text-ink">{num(total)}</td>
                       <td className={`px-4 py-3 font-semibold ${effTone(pct)}`}>{pct}%</td>
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-1">
-                          <button onClick={() => { setEditing(e); setModal(true) }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-700 hover:text-accent"><Pencil size={15} /></button>
-                          <button onClick={() => setDeleting(e)} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-500/20 hover:text-red-400"><Trash2 size={15} /></button>
+                          <button onClick={() => { setEditing(e); setModal(true) }} className="rounded-lg p-1.5 text-ink-3 hover:bg-surface-3 hover:text-brand"><Pencil size={15} /></button>
+                          <button onClick={() => setDeleting(e)} className="rounded-lg p-1.5 text-ink-3 hover:bg-bad-soft hover:text-bad"><Trash2 size={15} /></button>
                         </div>
                       </td>
                     </tr>
@@ -179,7 +178,7 @@ export default function WeeklyTracker() {
             </tbody>
             {weekEntries.length > 0 && (
               <tfoot>
-                <tr className="border-t border-slate-700/60 bg-slate-900/50 font-semibold text-slate-200">
+                <tr className="border-t border-line bg-surface-2 font-semibold text-ink">
                   <td className="px-4 py-3" colSpan={4}>Week totals</td>
                   <td className="px-4 py-3">{num(totals.target)}</td>
                   <td className="px-4 py-3">{num(totals.day)}</td>
@@ -206,7 +205,7 @@ export default function WeeklyTracker() {
           <button className="btn-ghost" onClick={() => setDeleting(null)}>Cancel</button>
           <button className="btn-danger" onClick={async () => { await remove(deleting.id); setDeleting(null) }}>Delete</button>
         </>}>
-        <p className="text-sm text-slate-300">Remove this weekly production entry?</p>
+        <p className="text-sm text-ink-2">Remove this weekly production entry?</p>
       </Modal>
     </div>
   )

@@ -64,9 +64,9 @@ function OutageForm({ open, onClose, onSave, record, saving }) {
           <input type="time" className="input" value={back} onChange={(e) => setBack(e.target.value)} />
         </div>
       </div>
-      <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-700/60 bg-slate-900/50 px-4 py-3">
-        <span className="text-sm text-slate-400">Calculated duration</span>
-        <span className="text-lg font-bold text-amber-300">{dur.label || '—'}</span>
+      <div className="mt-4 flex items-center justify-between rounded-xl border border-line bg-surface-2 px-4 py-3">
+        <span className="text-sm text-ink-3">Calculated duration</span>
+        <span className="text-lg font-bold text-warn">{dur.label || '—'}</span>
       </div>
       <div className="mt-4">
         <label className="label">Notes</label>
@@ -140,7 +140,7 @@ export default function PowerOutage() {
           <button className="btn-ghost" onClick={() => setDeleting(null)}>Cancel</button>
           <button className="btn-danger" onClick={async () => { await remove(deleting.id); setDeleting(null) }}>Delete</button>
         </>}>
-        <p className="text-sm text-slate-300">Remove this outage record?</p>
+        <p className="text-sm text-ink-2">Remove this outage record?</p>
       </Modal>
     </div>
   )

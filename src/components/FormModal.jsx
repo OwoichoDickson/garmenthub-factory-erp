@@ -158,7 +158,7 @@ export default function FormModal({ open, onClose, onSubmit, title, fields, reco
       }
     >
       {error && (
-        <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+        <div className="mb-4 rounded-lg border border-bad/30 bg-bad-soft px-3 py-2 text-sm text-bad">
           {error}
         </div>
       )}
@@ -167,7 +167,7 @@ export default function FormModal({ open, onClose, onSubmit, title, fields, reco
           <div key={f.name} className={f.type === 'textarea' ? 'sm:col-span-2' : ''}>
             <label className="label">
               {f.label}
-              {f.required && <span className="text-red-400"> *</span>}
+              {f.required && <span className="text-bad"> *</span>}
             </label>
             <Field field={f} value={values[f.name]} onChange={(v) => set(f.name, v)} dynamicOptions={dynamicOptions} />
           </div>

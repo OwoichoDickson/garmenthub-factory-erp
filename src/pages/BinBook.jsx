@@ -78,8 +78,8 @@ function EntryForm({ open, onClose, onSave, items, saving }) {
         <div><label className="label">Notes</label><input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
       </div>
       {item && (
-        <p className="mt-3 text-xs text-slate-400">
-          New stock after issue: <span className="font-semibold text-slate-200">{Number(item.current_stock) - Number(qty || 0)} {item.unit}</span>
+        <p className="mt-3 text-xs text-ink-3">
+          New stock after issue: <span className="font-semibold text-ink">{Number(item.current_stock) - Number(qty || 0)} {item.unit}</span>
         </p>
       )}
     </Modal>
@@ -154,10 +154,10 @@ export default function BinBook() {
           ? <button className="btn-primary" onClick={() => { setEditingItem(null); setItemModal(true) }}><Plus size={16} /> New Item</button>
           : <button className="btn-primary" onClick={() => setEntryModal(true)}><Plus size={16} /> Log Issuance</button>} />
 
-      <div className="mb-5 flex rounded-lg bg-slate-900/60 p-1 text-sm sm:w-72">
+      <div className="mb-5 flex rounded-lg bg-surface-2 p-1 text-sm sm:w-72">
         {[['items', 'Items'], ['entries', 'Entries']].map(([k, l]) => (
           <button key={k} onClick={() => { setTab(k); setPage(1) }}
-            className={`flex-1 rounded-md py-1.5 font-medium transition ${tab === k ? 'bg-accent text-white' : 'text-slate-400 hover:text-slate-200'}`}>
+            className={`flex-1 rounded-md py-1.5 font-medium transition ${tab === k ? 'bg-brand text-white' : 'text-ink-3 hover:text-ink'}`}>
             {l}
           </button>
         ))}
@@ -165,7 +165,7 @@ export default function BinBook() {
 
       <div className="mb-4 flex flex-wrap gap-2">
         <div className="relative min-w-[180px] flex-1">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
           <input className="input pl-9" placeholder="Search…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
         </div>
         <select className="input w-auto" value={store} onChange={(e) => { setStore(e.target.value); setPage(1) }}>
@@ -206,7 +206,7 @@ export default function BinBook() {
             setDeleting(null)
           }}>Delete</button>
         </>}>
-        <p className="text-sm text-slate-300">Remove this {deleting?.kind}?</p>
+        <p className="text-sm text-ink-2">Remove this {deleting?.kind}?</p>
       </Modal>
     </div>
   )

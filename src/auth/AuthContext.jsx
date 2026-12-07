@@ -35,9 +35,12 @@ export function AuthProvider({ children }) {
       setLoading(false)
     })
 
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+    // Never await Supabase calls inside this callback: it runs while supabase-js holds its
+    // auth lock, so a query here deadlocks after a token refresh (app stuck on the spinner).
+    // Defer the profile load until the callback has returned.
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession)
-      await loadProfile(newSession?.user?.id)
+      setTimeout(() => { if (active) loadProfile(newSession?.user?.id) }, 0)
     })
 
     return () => {

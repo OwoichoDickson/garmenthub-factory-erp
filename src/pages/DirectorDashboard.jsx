@@ -12,14 +12,15 @@ import PageHeader from '../components/PageHeader'
 import KPICard from '../components/KPICard'
 import { ChartCard, ChartTip } from '../components/ChartCard'
 import { useCollection } from '../hooks/useCollection'
+import { useStaffAsWorkers } from '../hooks/useStaffAsWorkers'
 import { titleCase, num, naira } from '../lib/format'
-import { dailyTotals, inYear } from '../lib/dailyProd'
+import { dailyTotals, inYear as rowsInYear } from '../lib/dailyProd'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899', '#84cc16']
+const COLORS = ['rgb(var(--brand))', 'rgb(var(--good))', 'rgb(var(--warn))', '#8b5cf6', 'rgb(var(--bad))', '#06b6d4', '#ec4899', '#84cc16']
 
 function SectionTitle({ children }) {
-  return <h2 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-slate-400">{children}</h2>
+  return <h2 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-ink-3">{children}</h2>
 }
 
 export default function DirectorDashboard() {
@@ -34,10 +35,10 @@ export default function DirectorDashboard() {
   const expenses = useCollection('expenses')
   const materials = useCollection('raw_materials')
   const finished = useCollection('finished_products')
-  const workers = useCollection('workers')
+  const workers = useStaffAsWorkers()
   const daily = useCollection('daily_production')
 
-  const dm = useMemo(() => dailyTotals(inYear(daily.rows, year)), [daily.rows]) // eslint-disable-line
+  const dm = useMemo(() => dailyTotals(rowsInYear(daily.rows, year)), [daily.rows]) // eslint-disable-line
 
   // ---------------- Financial ----------------
   const fin = useMemo(() => {
@@ -158,7 +159,7 @@ export default function DirectorDashboard() {
     return list
   }, [orders.rows, materials.rows, sales.rows, attendance.rows])
 
-  const TONE = { red: 'text-red-300 bg-red-500/10 ring-red-500/30', amber: 'text-amber-300 bg-amber-500/10 ring-amber-500/30' }
+  const TONE = { red: 'text-bad bg-bad-soft ring-bad/30', amber: 'text-warn bg-warn-soft ring-warn/30' }
 
   return (
     <div className="fade-in">
@@ -176,24 +177,24 @@ export default function DirectorDashboard() {
         <ChartCard title="Revenue vs Expenses" subtitle="Monthly (₦)">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={fin.monthly}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-              <XAxis dataKey="month" stroke="#64748b" fontSize={12} tickLine={false} />
-              <YAxis stroke="#64748b" fontSize={12} tickLine={false} tickFormatter={(v) => `₦${v / 1000}k`} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
+              <XAxis dataKey="month" stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} />
+              <YAxis stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} tickFormatter={(v) => `₦${v / 1000}k`} />
               <Tooltip content={<ChartTip fmt={naira} />} cursor={{ fill: 'rgba(59,130,246,0.08)' }} />
-              <Legend wrapperStyle={{ fontSize: 12, color: '#94a3b8' }} />
-              <Bar dataKey="revenue" name="Revenue" fill="#10b981" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="expense" name="Expenses" fill="#ef4444" radius={[4, 4, 0, 0]} />
+              <Legend wrapperStyle={{ fontSize: 12, color: 'rgb(var(--ink-3))' }} />
+              <Bar dataKey="revenue" name="Revenue" fill="rgb(var(--good))" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="expense" name="Expenses" fill="rgb(var(--bad))" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
-        <ChartCard title="Expense Breakdown" subtitle="By category" right={<span className="text-xs text-slate-500">Inventory on hand: {naira(fin.inventoryValue)}</span>}>
+        <ChartCard title="Expense Breakdown" subtitle="By category" right={<span className="text-xs text-ink-3">Inventory on hand: {naira(fin.inventoryValue)}</span>}>
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie data={fin.expensePie} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={90} innerRadius={45} paddingAngle={2}>
                 {fin.expensePie.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
               </Pie>
               <Tooltip content={<ChartTip fmt={naira} />} />
-              <Legend wrapperStyle={{ fontSize: 12, color: '#94a3b8' }} />
+              <Legend wrapperStyle={{ fontSize: 12, color: 'rgb(var(--ink-3))' }} />
             </PieChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -203,7 +204,7 @@ export default function DirectorDashboard() {
       <SectionTitle>Needs Attention</SectionTitle>
       <div className="glass-card p-5">
         {alerts.length === 0 ? (
-          <div className="flex items-center gap-2 text-sm text-emerald-300">
+          <div className="flex items-center gap-2 text-sm text-good">
             <CheckCircle2 size={18} /> All clear — no outstanding alerts.
           </div>
         ) : (
@@ -211,7 +212,7 @@ export default function DirectorDashboard() {
             {alerts.map((a, i) => (
               <div key={i} className={`flex items-center gap-3 rounded-xl px-4 py-3 ring-1 ${TONE[a.tone]}`}>
                 <a.icon size={18} className="shrink-0" />
-                <span className="flex-1 text-sm text-slate-200">{a.label}</span>
+                <span className="flex-1 text-sm text-ink">{a.label}</span>
                 <span className="text-sm font-bold">{a.value}</span>
               </div>
             ))}
@@ -237,9 +238,9 @@ export default function DirectorDashboard() {
         <ChartCard title="Efficiency by Department" subtitle="Output vs target (%)">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={ops.byDept}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-              <XAxis dataKey="dept" stroke="#64748b" fontSize={12} tickLine={false} />
-              <YAxis stroke="#64748b" fontSize={12} tickLine={false} unit="%" />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
+              <XAxis dataKey="dept" stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} />
+              <YAxis stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} unit="%" />
               <Tooltip content={<ChartTip fmt={(v) => `${v}%`} />} cursor={{ fill: 'rgba(59,130,246,0.08)' }} />
               <Bar dataKey="efficiency" radius={[4, 4, 0, 0]}>
                 {ops.byDept.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
@@ -270,22 +271,22 @@ export default function DirectorDashboard() {
         <ChartCard title="Headcount by Department" subtitle={`${wf.active} active workers`}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={wf.headcount} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
-              <XAxis type="number" stroke="#64748b" fontSize={12} tickLine={false} allowDecimals={false} />
-              <YAxis type="category" dataKey="dept" stroke="#64748b" fontSize={12} tickLine={false} width={80} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" horizontal={false} />
+              <XAxis type="number" stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} allowDecimals={false} />
+              <YAxis type="category" dataKey="dept" stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} width={80} />
               <Tooltip content={<ChartTip />} cursor={{ fill: 'rgba(59,130,246,0.08)' }} />
-              <Bar dataKey="count" fill="#3b82f6" radius={[0, 4, 4, 0]} />
+              <Bar dataKey="count" fill="rgb(var(--brand))" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
         <ChartCard title="Top Performing Teams" subtitle="Total units produced">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={wf.topTeams} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
-              <XAxis type="number" stroke="#64748b" fontSize={12} tickLine={false} />
-              <YAxis type="category" dataKey="team" stroke="#64748b" fontSize={12} tickLine={false} width={80} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" horizontal={false} />
+              <XAxis type="number" stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} />
+              <YAxis type="category" dataKey="team" stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} width={80} />
               <Tooltip content={<ChartTip />} cursor={{ fill: 'rgba(59,130,246,0.08)' }} />
-              <Bar dataKey="output" fill="#10b981" radius={[0, 4, 4, 0]} />
+              <Bar dataKey="output" fill="rgb(var(--good))" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -302,18 +303,18 @@ export default function DirectorDashboard() {
           theme={cust.concentration >= 50 ? 'red' : 'blue'}
         />
         <div className="glass-card overflow-hidden lg:col-span-2">
-          <p className="border-b border-slate-700/60 px-5 py-3 text-sm font-semibold text-slate-200">Top Customers by Spend</p>
+          <p className="border-b border-line px-5 py-3 text-sm font-semibold text-ink">Top Customers by Spend</p>
           <table className="w-full text-sm">
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-line">
               {cust.top.map((c, i) => (
-                <tr key={c.name} className={i % 2 ? 'bg-slate-900/30' : ''}>
-                  <td className="px-5 py-2.5 text-slate-400">#{i + 1}</td>
-                  <td className="px-5 py-2.5 font-medium text-slate-200">{c.name}</td>
-                  <td className="px-5 py-2.5 text-right text-slate-300">{naira(c.spent)}</td>
+                <tr key={c.name} className={i % 2 ? 'bg-surface-2' : ''}>
+                  <td className="px-5 py-2.5 text-ink-3">#{i + 1}</td>
+                  <td className="px-5 py-2.5 font-medium text-ink">{c.name}</td>
+                  <td className="px-5 py-2.5 text-right text-ink-2">{naira(c.spent)}</td>
                 </tr>
               ))}
               {cust.top.length === 0 && (
-                <tr><td colSpan={3} className="px-5 py-8 text-center text-slate-500">No sales recorded yet.</td></tr>
+                <tr><td colSpan={3} className="px-5 py-8 text-center text-ink-3">No sales recorded yet.</td></tr>
               )}
             </tbody>
           </table>

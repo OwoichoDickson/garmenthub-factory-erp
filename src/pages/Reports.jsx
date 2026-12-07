@@ -10,7 +10,7 @@ import { useCollection } from '../hooks/useCollection'
 import { titleCase, naira, yearsRange } from '../lib/format'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899', '#84cc16']
+const COLORS = ['rgb(var(--brand))', 'rgb(var(--good))', 'rgb(var(--warn))', '#8b5cf6', 'rgb(var(--bad))', '#06b6d4', '#ec4899', '#84cc16']
 
 export default function Reports() {
   const weekly = useCollection('weekly_production_entries')
@@ -84,18 +84,18 @@ export default function Reports() {
         </div>
         {hasRange
           ? <button className="btn-ghost" onClick={() => { setFrom(''); setTo('') }}>Clear range</button>
-          : <span className="pb-2 text-xs text-slate-500">Set a From/To to override the year</span>}
+          : <span className="pb-2 text-xs text-ink-3">Set a From/To to override the year</span>}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ChartCard title="Production Trend" subtitle="Monthly output (units)">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={production}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-              <XAxis dataKey="month" stroke="#64748b" fontSize={12} tickLine={false} />
-              <YAxis stroke="#64748b" fontSize={12} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
+              <XAxis dataKey="month" stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} />
+              <YAxis stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} />
               <Tooltip content={<ChartTip />} cursor={{ fill: 'rgba(59,130,246,0.08)' }} />
-              <Bar dataKey="output" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="output" fill="rgb(var(--brand))" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -103,11 +103,11 @@ export default function Reports() {
         <ChartCard title="Attendance Rate" subtitle="Monthly % present">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={attendanceRate}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-              <XAxis dataKey="month" stroke="#64748b" fontSize={12} tickLine={false} />
-              <YAxis stroke="#64748b" fontSize={12} tickLine={false} unit="%" />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
+              <XAxis dataKey="month" stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} />
+              <YAxis stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} unit="%" />
               <Tooltip content={<ChartTip fmt={(v) => `${v}%`} />} />
-              <Line type="monotone" dataKey="rate" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3, fill: '#10b981' }} />
+              <Line type="monotone" dataKey="rate" stroke="rgb(var(--good))" strokeWidth={2.5} dot={{ r: 3, fill: 'rgb(var(--good))' }} />
             </LineChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -119,7 +119,7 @@ export default function Reports() {
                 {expenseBreakdown.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
               </Pie>
               <Tooltip content={<ChartTip fmt={naira} />} />
-              <Legend wrapperStyle={{ fontSize: 12, color: '#94a3b8' }} />
+              <Legend wrapperStyle={{ fontSize: 12, color: 'rgb(var(--ink-3))' }} />
             </PieChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -127,13 +127,13 @@ export default function Reports() {
         <ChartCard title="Output vs Attendance" subtitle="Correlation by month">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={production.map((p, i) => ({ month: p.month, output: p.output, rate: attendanceRate[i].rate }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-              <XAxis dataKey="month" stroke="#64748b" fontSize={12} tickLine={false} />
-              <YAxis stroke="#64748b" fontSize={12} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
+              <XAxis dataKey="month" stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} />
+              <YAxis stroke="rgb(var(--ink-3))" fontSize={12} tickLine={false} />
               <Tooltip content={<ChartTip />} />
-              <Legend wrapperStyle={{ fontSize: 12, color: '#94a3b8' }} />
-              <Line type="monotone" dataKey="output" name="Output" stroke="#3b82f6" strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey="rate" name="Attendance %" stroke="#f59e0b" strokeWidth={2} dot={false} />
+              <Legend wrapperStyle={{ fontSize: 12, color: 'rgb(var(--ink-3))' }} />
+              <Line type="monotone" dataKey="output" name="Output" stroke="rgb(var(--brand))" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="rate" name="Attendance %" stroke="rgb(var(--warn))" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </ChartCard>
